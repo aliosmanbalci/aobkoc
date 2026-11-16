@@ -1,0 +1,106 @@
+# YKS Koçluk Takip Platformu
+
+Kaynak doküman: [docs/YKS_Kocluk_Platformu_Proje_Dokumani.pdf](docs/YKS_Kocluk_Platformu_Proje_Dokumani.pdf) (v1.0, 17 Kasım 2026).
+Bu dosya o dokümanın özetidir. Ayrıntıda çelişki olursa PDF geçerlidir.
+
+## Proje özeti
+
+YKS'ye hazırlanan öğrencilerle çalışan bir koçun haftalık planlama ve günlük görev takip platformu.
+- **Koç** haftanın başında öğrenciyle görüşür ve haftanın her günü için görev girer (ör. "Pazartesi: TYT Matematik – Problemler, 60 soru, X Yayınları"). Planı "Yayınla" deyince öğrenci görür.
+- **Öğrenci** her gün "Bugün" ekranında görevlerini görür, durumunu işaretler, soru sayılarını ve süreyi girer, fotoğraf yükler.
+- **Koç** tüm öğrencileri tek panelden izler, teslimleri ve fotoğrafları inceler, "Onayla" / "Tekrar et" der, yorum yazar.
+- **Veli** (Faz 3, opsiyonel): yalnızca okuma erişimi.
+
+Platform **PWA** olarak geliştirilir (mağaza uygulaması yok). Mimari, ileride aynı arka uçla Capacitor veya Expo istemcisine geçişe uygun kalmalıdır.
+
+## Teknoloji seçimleri
+
+| Katman | Seçim |
+|---|---|
+| Ön yüz | Next.js (App Router) + TypeScript |
+| Arayüz | Tailwind CSS + shadcn/ui |
+| Arka uç | Supabase (PostgreSQL, Auth, Storage), RLS her tabloda açık |
+| Barındırma | Vercel |
+| PWA | Web app manifest + service worker (web push) |
+| Fotoğraf | Tarayıcıda sıkıştırma (browser-image-compression): uzun kenar ≤ 1600 px, JPEG ~%70 |
+| Tarih/saat | date-fns, saat dilimi **Europe/Istanbul** |
+
+Paket yöneticisi: npm. Gizli anahtarlar `.env.local` içinde tutulur ve asla commit edilmez.
+
+## Veri modeli (Supabase migration'ları)
+
+Tüm tablolarda `id` (uuid), `created_at`, `updated_at` bulunur.
+
+| Tablo | Temel alanlar | Not |
+|---|---|---|
+| `profiles` | user_id, role (coach/student/parent), full_name, phone, coach_id, grade, field (SAY/EA/SÖZ/DİL), target, week_start_day, exam_date, archived | Supabase auth kullanıcısına bağlı |
+| `weeks` | student_id, start_date, status (draft/published), goals, coach_notes (özel) | (student_id, start_date) tekil |
+| `tasks` | week_id, student_id, date, exam (TYT/AYT/YDT), subject, topic, type, target_questions, target_minutes, resource, description, photo_required, sort_order, status, review_status | Planın her satırı |
+| `submissions` | task_id, solved, correct, wrong, blank, minutes, note, reason_if_failed, submitted_at | Görev başına bir teslim |
+| `submission_photos` | submission_id, storage_path, width, height | Özel (private) bucket |
+| `comments` | task_id, author_id, body, read_at | Görev altındaki yazışma |
+| `mock_exams` | student_id, date, exam_type, name, results (JSON) | Faz 2 |
+| `templates` | coach_id, name, kind (task/week), payload (JSON) | Faz 2 |
+| `daily_checkins` | student_id, date, energy (1–5), note | Faz 2 |
+
+**Görev alanları:** Yalnızca *ders* ve *açıklama* zorunludur. Görev türleri: Konu çalışma, Soru çözümü, Tekrar, Video ders, Deneme, Paragraf/Okuma, Diğer.
+
+**Görev durumu (`status`):** Bekliyor (gri), Tamamlandı (yeşil), Kısmen yapıldı (sarı), Yapılamadı (kırmızı, öğrenci kısa neden yazar).
+**İnceleme durumu (`review_status`):** Onaylandı / Tekrar et. "Tekrar et" denen görev koçun seçtiği bir güne kopyalanabilir.
+
+**Teslim:** çözülen, doğru, yanlış, boş, süre, not, en fazla **10 fotoğraf**. Net = doğru − yanlış / 4.
+
+## Kurallar
+
+### Güvenlik ve KVKK
+- Her tabloda RLS açık. Öğrenci yalnızca kendi kayıtlarını, koç yalnızca kendisine bağlı öğrencilerin kayıtlarını görür.
+- `weeks.coach_notes` öğrenciye **hiçbir koşulda** gönderilmez. Öğrenci `goals` alanını görür, özel notları görmez.
+- Fotoğraflar private bucket'ta tutulur, yalnızca kısa süreli imzalı URL ile gösterilir.
+- Kayıtta aydınlatma metni ve açık rıza alınır, 18 yaş altı için veli onayı alınır. Öğrenci ayrılınca verileri silinebilir olmalıdır.
+
+### Arayüz
+- **Tüm arayüz metinleri Türkçedir** ve ileride çeviri yapılabilmesi için **tek bir dosyada** toplanır. Bileşenlere metin gömülmez.
+- Öğrenci tarafı mobil öncelikli tasarlanır: bir görev en fazla 3 dokunuşla tamamlanabilmelidir. Uygulama açılınca doğrudan "Bugün" ekranı gelir.
+- Koç tarafı geniş ekran için tasarlanır, ama inceleme ve yorum telefonda da rahat yapılabilmelidir.
+- Renk anlamları sabittir: yeşil tamamlandı, sarı kısmen, kırmızı yapılamadı/geride, gri bekliyor. Renk tek başına anlam taşımaz, yanında simge veya metin de olur.
+- Karanlık mod desteklenir.
+
+### Tarih
+- "Bugün" ve hafta sınırları her zaman Europe/Istanbul saatine göre hesaplanır. Haftanın başlangıç günü öğrenci bazında ayarlanır (`week_start_day`).
+
+### Varsayılan kararlar (koç aksini söyleyene kadar)
+- Tek koç, ama şema çoklu koça hazır (`coach_id`).
+- En fazla 50 öğrenci.
+- Fotoğraf zorunluluğu görev bazında seçilir, varsayılan kapalı.
+- Öğrenci geçmiş görevleri 2 gün geriye kadar işaretleyebilir, sonra kilitlenir.
+- Veli erişimi Faz 3'e kadar yok.
+- Fotoğraflar sınav döneminin sonuna kadar saklanır.
+- Yayın adresi olarak Vercel'in ücretsiz adresi kullanılır.
+
+## Kod yapısı ve komutlar
+
+- Next.js **16** (App Router, `cacheComponents` açık), React 19, Tailwind 4, shadcn/ui (`base-nova` stili, Base UI tabanlı).
+- Next 16 API'leri eğitim verisinden farklı olabilir: kod yazmadan önce `node_modules/next/dist/docs/` altındaki ilgili rehberi oku (bkz. AGENTS.md). Middleware'in yeni adı **Proxy**'dir (`src/proxy.ts`).
+- Cache Components açık: istek anı verisi okuyan bileşenler (`cookies()`, `connection()`, `no-store` fetch) `<Suspense>` içine alınır.
+- `src/lib/i18n/tr.ts`: tüm arayüz metinleri.
+- `src/lib/supabase/`: `client.ts` (tarayıcı), `server.ts` (sunucu), `proxy.ts` (oturum yenileme), `env.ts`.
+- `supabase/`: Supabase CLI klasörü. Migration'lar `supabase/migrations/` altına yazılır (`npx supabase ...`).
+- Ortam değişkenleri: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (`.env.example`'a bak). Service role anahtarı asla `NEXT_PUBLIC_` ile başlamaz ve istemciye gitmez.
+- Komutlar: `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`. Bir adım bitmeden önce lint, typecheck ve build hatasız geçmelidir.
+
+## Yol haritası (Faz 1)
+
+Her adım ayrı bir oturumda, sırayla yapılır ve sonraki adıma geçmeden test edilir. Kod yazmadan önce plan kullanıcıya gösterilir ve onay beklenir.
+
+1. Proje kurulumu: Next.js, Tailwind, shadcn/ui, Supabase bağlantısı, Git. *Bitti: boş uygulama yerelde açılıyor.*
+2. Veritabanı şeması ve RLS (migration). *Bitti: öğrenci başka öğrencinin verisini çekemiyor (test edildi).*
+3. Giriş, roller, koçun öğrenci ekleyip davet bağlantısı üretmesi. *Bitti: davetle gelen öğrenci şifre belirleyip giriş yapabiliyor.*
+4. Haftalık plan editörü (görev ekle/düzenle/kopyala, yayınla). *Bitti: koç bir haftayı 5 dakikada planlayabiliyor.*
+5. Öğrenci "Bugün" ve "Hafta" ekranları. *Bitti: yayınlanan plan doğru günlerde görünüyor.*
+6. Teslim formu ve fotoğraf yükleme. *Bitti: telefondan çekilen fotoğraf sıkıştırılıp yükleniyor.*
+7. Koç paneli, teslim inceleme, yorumlar. *Bitti: koç tüm öğrencileri ve bekleyen teslimleri görüyor.*
+8. PWA, YKS geri sayımı, karanlık mod. *Bitti: telefonda ana ekrana eklenip tam ekran açılıyor.*
+9. Vercel'e yayın ve 1–2 öğrenciyle pilot. *Bitti: bir hafta gerçek kullanım sorunsuz.*
+
+Faz 2: şablonlar, deneme takibi, istatistikler, bildirimler, haftalık özet, seri, ruh hali kaydı, yanlış defteri, pomodoro.
+Faz 3: konu takip haritası, veli erişimi, mobil mağaza uygulaması, kitap ilerlemesi, yapay zekâ özeti.
