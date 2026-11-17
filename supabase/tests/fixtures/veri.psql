@@ -1,0 +1,172 @@
+-- Ortak test verisi ve yardımcılar.
+-- Her test dosyası transaction içinde `\ir ../fixtures/veri.psql` ile çağırır; sonda rollback edilir.
+--
+-- Kişiler:
+--   koc1      → ogrenciA, ogrenciB
+--   koc2      → ogrenciC
+--   veli      (parent rolü)
+--
+-- Haftalar (bugün = tests.bugun(), Türkiye saati):
+--   haftaA  ogrenciA, başlangıç bugün-3, published
+--   haftaA2 ogrenciA, başlangıç bugün+4, draft
+--   haftaB  ogrenciB, başlangıç bugün-3, published
+--   haftaC  ogrenciC, başlangıç bugün-3, published
+--
+-- Görevler:
+--   gorevA_bugun   haftaA, bugün       (öğrenci değiştirebilir)
+--   gorevA_2gun    haftaA, bugün-2     (kilit sınırı, değiştirebilir)
+--   gorevA_eski    haftaA, bugün-3     (kilitli)
+--   gorevA_taslak  haftaA2, bugün+4    (taslak hafta, öğrenci görmez)
+--   gorevB         haftaB, bugün
+--   gorevC         haftaC, bugün
+--
+-- Teslimler: teslimA (gorevA_bugun, 10 doğru 4 yanlış), teslimB (gorevB), teslimC (gorevC)
+-- Fotoğraflar: fotoA (teslimA), fotoB (teslimB)
+-- Yorumlar: yorumA (gorevA_bugun, koc1 yazdı), yorumB (gorevB, ogrenciB yazdı)
+-- Koç notları: notA (haftaA), notB (haftaB)
+-- Storage: {ogrenciA}/{teslimA}/foto1.jpg, {ogrenciB}/{teslimB}/foto1.jpg
+
+create extension if not exists pgtap with schema extensions;
+
+-- Supabase storage, SQL ile doğrudan silmeyi bir trigger'la engeller; Storage API bu ayarı açarak siler.
+-- Testlerde aynı ayarı açıyoruz ki silme yetkisini yalnızca RLS politikaları belirlesin.
+set local storage.allow_delete_query = 'true';
+
+create schema tests;
+grant usage on schema tests to anon, authenticated;
+
+create function tests.id(ad text) returns uuid
+language sql immutable as $$
+  select (case ad
+    when 'koc1'          then '11111111-1111-1111-1111-111111111111'
+    when 'koc2'          then '22222222-2222-2222-2222-222222222222'
+    when 'ogrenciA'      then 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+    when 'ogrenciB'      then 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+    when 'ogrenciC'      then 'cccccccc-cccc-cccc-cccc-cccccccccccc'
+    when 'veli'          then 'dddddddd-dddd-dddd-dddd-dddddddddddd'
+    when 'haftaA'        then 'a0000000-0000-0000-0000-000000000001'
+    when 'haftaA2'       then 'a0000000-0000-0000-0000-000000000002'
+    when 'haftaB'        then 'b0000000-0000-0000-0000-000000000001'
+    when 'haftaC'        then 'c0000000-0000-0000-0000-000000000001'
+    when 'gorevA_bugun'  then 'a1000000-0000-0000-0000-000000000001'
+    when 'gorevA_2gun'   then 'a1000000-0000-0000-0000-000000000002'
+    when 'gorevA_eski'   then 'a1000000-0000-0000-0000-000000000003'
+    when 'gorevA_taslak' then 'a1000000-0000-0000-0000-000000000004'
+    when 'gorevB'        then 'b1000000-0000-0000-0000-000000000001'
+    when 'gorevC'        then 'c1000000-0000-0000-0000-000000000001'
+    when 'teslimA'       then 'a2000000-0000-0000-0000-000000000001'
+    when 'teslimB'       then 'b2000000-0000-0000-0000-000000000001'
+    when 'teslimC'       then 'c2000000-0000-0000-0000-000000000001'
+    when 'fotoA'         then 'a3000000-0000-0000-0000-000000000001'
+    when 'fotoB'         then 'b3000000-0000-0000-0000-000000000001'
+    when 'yorumA'        then 'a4000000-0000-0000-0000-000000000001'
+    when 'yorumB'        then 'b4000000-0000-0000-0000-000000000001'
+    when 'notA'          then 'a5000000-0000-0000-0000-000000000001'
+    when 'notB'          then 'b5000000-0000-0000-0000-000000000001'
+  end)::uuid
+$$;
+
+create function tests.bugun() returns date
+language sql stable as $$
+  select (now() at time zone 'Europe/Istanbul')::date
+$$;
+
+-- Verilen kullanıcı olarak oturum açar (Supabase'in authenticated rolü + JWT).
+create function tests.giris(kullanici text) returns void
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', tests.id(kullanici), 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+end
+$$;
+
+-- Giriş yapmamış ziyaretçi.
+create function tests.anonim() returns void
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
+  perform set_config('role', 'anon', true);
+end
+$$;
+
+-- Yönetici (postgres) bağlamına döner; RLS uygulanmaz.
+create function tests.cikis() returns void
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', '', true);
+  perform set_config('role', 'postgres', true);
+end
+$$;
+
+-- Sorgunun döndürdüğü satır sayısı; yetki hatası alınırsa 0 sayılır.
+create function tests.gorunen(sorgu text) returns bigint
+language plpgsql as $$
+declare
+  n bigint;
+begin
+  execute format('select count(*) from (%s) q', sorgu) into n;
+  return n;
+exception when insufficient_privilege then
+  return 0;
+end
+$$;
+
+-- Kullanıcılar (profiles satırlarını auth.users trigger'ı açar)
+insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+values
+  (tests.id('koc1'), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'koc1@test.local',
+   '{"role":"coach"}', '{"full_name":"Koç Bir"}', now(), now()),
+  (tests.id('koc2'), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'koc2@test.local',
+   '{"role":"coach"}', '{"full_name":"Koç İki"}', now(), now());
+
+insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+values
+  (tests.id('ogrenciA'), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'a@test.local',
+   json_build_object('role', 'student', 'coach_id', tests.id('koc1'))::jsonb, '{"full_name":"Öğrenci A"}', now(), now()),
+  (tests.id('ogrenciB'), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'b@test.local',
+   json_build_object('role', 'student', 'coach_id', tests.id('koc1'))::jsonb, '{"full_name":"Öğrenci B"}', now(), now()),
+  (tests.id('ogrenciC'), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'c@test.local',
+   json_build_object('role', 'student', 'coach_id', tests.id('koc2'))::jsonb, '{"full_name":"Öğrenci C"}', now(), now()),
+  (tests.id('veli'), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'veli@test.local',
+   '{"role":"parent"}', '{"full_name":"Veli"}', now(), now());
+
+-- Haftalar
+insert into public.weeks (id, student_id, start_date, status, goals) values
+  (tests.id('haftaA'),  tests.id('ogrenciA'), tests.bugun() - 3, 'published', 'A hedefleri'),
+  (tests.id('haftaA2'), tests.id('ogrenciA'), tests.bugun() + 4, 'draft',     'A gelecek hafta'),
+  (tests.id('haftaB'),  tests.id('ogrenciB'), tests.bugun() - 3, 'published', 'B hedefleri'),
+  (tests.id('haftaC'),  tests.id('ogrenciC'), tests.bugun() - 3, 'published', 'C hedefleri');
+
+insert into public.week_coach_notes (id, week_id, body) values
+  (tests.id('notA'), tests.id('haftaA'), 'A için özel not'),
+  (tests.id('notB'), tests.id('haftaB'), 'B için özel not');
+
+-- Görevler
+insert into public.tasks (id, week_id, student_id, date, exam, subject, type, target_questions, description) values
+  (tests.id('gorevA_bugun'),  tests.id('haftaA'),  tests.id('ogrenciA'), tests.bugun(),     'TYT', 'Matematik', 'soru_cozumu', 60, 'Problemler'),
+  (tests.id('gorevA_2gun'),   tests.id('haftaA'),  tests.id('ogrenciA'), tests.bugun() - 2, 'TYT', 'Türkçe',    'paragraf_okuma', 40, 'Paragraf'),
+  (tests.id('gorevA_eski'),   tests.id('haftaA'),  tests.id('ogrenciA'), tests.bugun() - 3, 'AYT', 'Fizik',     'tekrar', null, 'Kuvvet tekrarı'),
+  (tests.id('gorevA_taslak'), tests.id('haftaA2'), tests.id('ogrenciA'), tests.bugun() + 4, 'TYT', 'Kimya',     'konu_calisma', null, 'Mol'),
+  (tests.id('gorevB'),        tests.id('haftaB'),  tests.id('ogrenciB'), tests.bugun(),     'TYT', 'Biyoloji',  'video_ders', null, 'Hücre'),
+  (tests.id('gorevC'),        tests.id('haftaC'),  tests.id('ogrenciC'), tests.bugun(),     'AYT', 'Matematik', 'soru_cozumu', 30, 'Türev');
+
+-- Teslimler
+insert into public.submissions (id, task_id, solved, correct, wrong, blank, minutes, note) values
+  (tests.id('teslimA'), tests.id('gorevA_bugun'), 60, 10, 4, 46, 90, 'A notu'),
+  (tests.id('teslimB'), tests.id('gorevB'),       null, null, null, null, 45, 'B notu'),
+  (tests.id('teslimC'), tests.id('gorevC'),       30, 20, 8, 2, 60, 'C notu');
+
+insert into public.submission_photos (id, submission_id, storage_path, width, height) values
+  (tests.id('fotoA'), tests.id('teslimA'), tests.id('ogrenciA') || '/' || tests.id('teslimA') || '/foto1.jpg', 1600, 1200),
+  (tests.id('fotoB'), tests.id('teslimB'), tests.id('ogrenciB') || '/' || tests.id('teslimB') || '/foto1.jpg', 1600, 1200);
+
+-- Yorumlar
+insert into public.comments (id, task_id, author_id, body) values
+  (tests.id('yorumA'), tests.id('gorevA_bugun'), tests.id('koc1'),     'Aferin'),
+  (tests.id('yorumB'), tests.id('gorevB'),       tests.id('ogrenciB'), 'Bitirdim');
+
+-- Storage nesneleri
+insert into storage.objects (bucket_id, name) values
+  ('submission-photos', tests.id('ogrenciA') || '/' || tests.id('teslimA') || '/foto1.jpg'),
+  ('submission-photos', tests.id('ogrenciB') || '/' || tests.id('teslimB') || '/foto1.jpg');

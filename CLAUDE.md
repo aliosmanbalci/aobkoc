@@ -56,6 +56,7 @@ Tüm tablolarda `id` (uuid), `created_at`, `updated_at` bulunur.
 - Her tabloda RLS açık. Öğrenci yalnızca kendi kayıtlarını, koç yalnızca kendisine bağlı öğrencilerin kayıtlarını görür.
 - `weeks.coach_notes` öğrenciye **hiçbir koşulda** gönderilmez. Öğrenci `goals` alanını görür, özel notları görmez.
 - Fotoğraflar private bucket'ta tutulur, yalnızca kısa süreli imzalı URL ile gösterilir.
+- Platform davetle çalışır: Supabase Auth'ta herkese açık kayıt (signup) kapatılmalıdır (3. adım). Rol ve koç yalnızca `app_metadata`'dan okunur, `user_metadata`'ya asla güvenilmez.
 - Kayıtta aydınlatma metni ve açık rıza alınır, 18 yaş altı için veli onayı alınır. Öğrenci ayrılınca verileri silinebilir olmalıdır.
 
 ### Arayüz
@@ -87,6 +88,7 @@ Tüm tablolarda `id` (uuid), `created_at`, `updated_at` bulunur.
 - `supabase/`: Supabase CLI klasörü. Migration'lar `supabase/migrations/` altına yazılır (`npx supabase ...`).
 - Ortam değişkenleri: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (`.env.example`'a bak). Service role anahtarı asla `NEXT_PUBLIC_` ile başlamaz ve istemciye gitmez.
 - Komutlar: `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`. Bir adım bitmeden önce lint, typecheck ve build hatasız geçmelidir.
+- RLS testleri: `supabase/tests/database/*.test.sql` (pgTAP). Yerel Supabase (Docker) açıkken `npx supabase test db` ile **argümansız** çalıştırılır. Tek dosya yolu verilirse ortak veri dosyası (`supabase/tests/fixtures/veri.psql`, `\ir` ile yüklenir) konteynere aktarılmaz ve test kırılır. Şema veya yetki değişikliğinde testler güncellenir ve geçmelidir.
 
 ## Yol haritası (Faz 1)
 
