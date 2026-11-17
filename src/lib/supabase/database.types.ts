@@ -201,7 +201,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "today_tr":
+            "copy_previous_week":
+{ Args: { "p_append"?: boolean,"p_start": string,"p_student": string }; Returns: number
+                           },
+"today_tr":
 { Args: Record<PropertyKey, never>; Returns: string
                            }
           }

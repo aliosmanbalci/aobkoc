@@ -30,6 +30,10 @@ export function Alan({
   );
 }
 
+/** Yerel <select> görünümü (giriş kutularıyla aynı). */
+export const secimSinifi =
+  "h-10 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30";
+
 /** Etiketli açılır liste (telefonda yerel seçiciyle açılır). */
 export function Secim({
   id,
@@ -53,10 +57,7 @@ export function Secim({
         id={id}
         name={props.name ?? id}
         aria-describedby={ipucu ? `${id}-ipucu` : undefined}
-        className={cn(
-          "h-10 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30",
-          className,
-        )}
+        className={cn(secimSinifi, className)}
         {...props}
       >
         {bosSecenek !== undefined && <option value="">{bosSecenek}</option>}

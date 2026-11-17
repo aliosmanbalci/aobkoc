@@ -62,6 +62,9 @@ Enum değerleri ASCII koddur (ör. `SOZ`, `soru_cozumu`, `tamamlandi`); Türkçe
 - Fotoğraflar private bucket'ta (`submission-photos`, yol `{student_id}/{submission_id}/{dosya}`) tutulur, yalnızca kısa süreli imzalı URL ile gösterilir.
 - Yetki yardımcıları `private` şemasındadır (API'ye açık değil). Öğrencinin görevde yalnızca `status` değiştirmesi ve 2 gün kilidi trigger'dadır (42501). `anon` rolünün public tablolarda yetkisi yoktur.
 - `comments.read_at`'i yorumun alıcısı RLS ile güncelleyemez; 7. adımda security definer bir RPC gerekir.
+- "Geçen haftayı kopyala" `public.copy_previous_week(öğrenci, hafta_başı, ekle)` ile yapılır: security invoker (RLS'ye tabi), atomik; hata kodları YK001 (geçen hafta boş), YK002 (hedef haftada görev var). Hedefler ve özel not kopyalanmaz.
+- Yayındaki hafta, öğrenci işlem yaptıysa (bekliyor dışı durum, teslim veya öğrencinin yorumu) taslağa alınamaz: `guard_week_unpublish` trigger'ı (23514).
+- Teslimi olan görev silinmez (Server Action'da denetlenir; trigger'da değil, çünkü öğrenci silinince cascade'i engellerdi).
 - Platform davetle çalışır: herkese açık kayıt (signup) yerelde ve bulutta kapalıdır. Rol ve koç yalnızca `app_metadata`'dan okunur, `user_metadata`'ya asla güvenilmez.
 - Auth yönetici API'si `app_metadata`'yı kullanıcı satırı açıldıktan *sonra* UPDATE ile yazar; profil bu yüzden `on_auth_user_app_metadata_changed` trigger'ıyla eşitlenir (insert trigger'ı rolü göremez).
 - Hesapları yalnızca sunucu açar (`src/lib/supabase/admin.ts`, secret key). Admin istemcisi yalnızca yetki kontrolünden sonra kullanılır; mümkünse yazma koçun kendi oturumuyla (RLS altında) yapılır.
@@ -78,6 +81,10 @@ Enum değerleri ASCII koddur (ör. `SOZ`, `soru_cozumu`, `tamamlandi`); Türkçe
 
 ### Tarih
 - "Bugün" ve hafta sınırları her zaman Europe/Istanbul saatine göre hesaplanır. Haftanın başlangıç günü öğrenci bazında ayarlanır (`week_start_day`).
+- Tarih hesapları yalnızca `src/lib/tarih/hafta.ts` üzerinden yapılır (tarihler saatsiz `"YYYY-MM-DD"` metni). Görünür biçim `src/lib/tarih/bicim.ts`'te. Değişiklikte `hafta.test.ts` güncellenir.
+
+### Ders listesi
+- `tasks.subject` serbest metindir (enum/check yok). Sabit liste `tr.dersler`'dedir (anahtar = veritabanına yazılan kod, ör. `matematik`); listede olmayan değer ekranda olduğu gibi gösterilir (`dersAdi`).
 
 ### Varsayılan kararlar (koç aksini söyleyene kadar)
 - Tek koç, ama şema çoklu koça hazır (`coach_id`).
@@ -102,7 +109,8 @@ Enum değerleri ASCII koddur (ör. `SOZ`, `soru_cozumu`, `tamamlandi`); Türkçe
 - Formlar `useFormEylemi` (`src/components/form-eylemi.ts`) ile gönderilir; React'in hata sonrası formu sıfırlamasını önler.
 - Koç hesabı: `node --env-file=.env.local scripts/koc-olustur.mjs` (proje klasöründe; var olan e-postaya dokunmaz). Bağlantılar isteğin adresiyle üretilir; isteğe bağlı `SITE_URL` bunu sabitler.
 - Ortam değişkenleri: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (`.env.example`'a bak). Secret key yalnızca sunucu kodunda (`import "server-only"`) kullanılır, asla `NEXT_PUBLIC_` ile başlamaz ve istemciye gitmez. Kullanıcıdan anahtarı sohbete yapıştırmasını isteme; `.env.local`'a kendisi girer.
-- Komutlar: `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`. Bir adım bitmeden önce lint, typecheck ve build hatasız geçmelidir.
+- Komutlar: `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test` (Vitest, `src/**/*.test.ts`). Bir adım bitmeden önce lint, typecheck, `npm test` ve build hatasız geçmelidir.
+- Koç haftalık plan: `/koc/ogrenci/[id]/plan?hafta=YYYY-MM-DD` (`src/app/koc/ogrenci/[id]/plan/`). Hafta kaydı sayfa açılınca değil, ilk kayıtta (görev, hedef, not, kopyalama) açılır. Görev kimliği tarayıcıda üretilir (iyimser arayüz ile kayıt aynı kimliği taşır).
 - Supabase CLI (v3): `db push`, `migration list` gibi komutlar **varsayılan olarak yerel** veritabanını hedefler; bulut için `--remote` gerekir. Proje bağlı (`qwlxrsdtkzpcbsegsbmy`, bağlantı bilgisi `supabase/.temp`'te, Git dışı). Buluta yazan komutlar (ör. `db push --remote`) ajan modunda kullanıcının açık onayı olmadan çalışmaz: önce `--dry-run` ile ne gideceğini göster, onay al, sonra `--yes` ile çalıştır. Komutlar proje klasöründe çalıştırılmalıdır.
 - Yeni migration: `npx supabase migration new <ad>`, yerelde `npx supabase db reset`, ardından tipler: `npx supabase gen types typescript --local > src/lib/supabase/database.types.ts`.
 - RLS testleri: `supabase/tests/database/*.test.sql` (pgTAP). Yerel Supabase (Docker) açıkken `npx supabase test db` ile **argümansız** çalıştırılır. Tek dosya yolu verilirse ortak veri dosyası (`supabase/tests/fixtures/veri.psql`, `\ir` ile yüklenir) konteynere aktarılmaz ve test kırılır. Şema veya yetki değişikliğinde testler güncellenir ve geçmelidir.
@@ -111,7 +119,7 @@ Enum değerleri ASCII koddur (ör. `SOZ`, `soru_cozumu`, `tamamlandi`); Türkçe
 
 Her adım ayrı bir oturumda, sırayla yapılır ve sonraki adıma geçmeden test edilir. Kod yazmadan önce plan kullanıcıya kısaca gösterilir ve onay beklenir. Adım bitince lint/typecheck/build/`supabase test db` çalıştırılır, kullanıcı uygulamayı dener, onay verirse commit atılır. Kullanıcı teknik değildir: açıklamalar Türkçe, sade ve adım adım olmalı; terminal komutlarında hangi klasörde çalıştırılacağı belirtilmelidir.
 
-Durum: 1., 2. ve 3. adımlar tamamlandı (migration'lar buluta da gönderildi).
+Durum: 1.–4. adımlar tamamlandı (migration'lar buluta da gönderildi).
 Bekleyen (9. adım): bulutta "Reset Password" e-posta şablonu (`supabase/templates/sifre-yenileme.html`) ve özel SMTP ayarlanmadı; o zamana kadar bulutta "Şifremi unuttum" e-postası çalışmaz, koç "Yeni bağlantı üret" kullanır. Site URL / Redirect URL'lere Vercel adresi eklenecek.
 
 1. Proje kurulumu: Next.js, Tailwind, shadcn/ui, Supabase bağlantısı, Git. *Bitti: boş uygulama yerelde açılıyor.*

@@ -1,0 +1,90 @@
+import { ArrowLeft } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { buttonVariants } from "@/components/ui/button";
+import { Yukleniyor } from "@/components/yukleniyor";
+import { rolGerekli } from "@/lib/auth/oturum";
+import { tr } from "@/lib/i18n/tr";
+import { uuidGecerli, type Gorev } from "@/lib/plan/gorev";
+import { createClient } from "@/lib/supabase/server";
+import { bugun, gunEkle, haftaBasi, haftaGunuGecerli, tarihGecerli } from "@/lib/tarih/hafta";
+import { PlanEditoru } from "./plan-editoru";
+
+export const metadata: Metadata = { title: tr.plan.baslik };
+
+export default function PlanSayfasi({ params, searchParams }: PageProps<"/koc/ogrenci/[id]/plan">) {
+  return (
+    <div className="grid gap-4">
+      <Link
+        href="/koc"
+        className={buttonVariants({ variant: "ghost", size: "sm", className: "justify-self-start" })}
+      >
+        <ArrowLeft aria-hidden />
+        {tr.koc.listeyeDon}
+      </Link>
+      <Suspense fallback={<Yukleniyor />}>
+        <Plan params={params} searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Plan({ params, searchParams }: Pick<PageProps<"/koc/ogrenci/[id]/plan">, "params" | "searchParams">) {
+  const koc = await rolGerekli("coach");
+  const { id } = await params;
+  const { hafta } = await searchParams;
+  if (!uuidGecerli(id)) notFound();
+
+  // RLS: koç yalnızca kendi öğrencisini görür.
+  const supabase = await createClient();
+  const { data: ogrenci } = await supabase
+    .from("profiles")
+    .select("id, full_name, week_start_day")
+    .eq("id", id)
+    .eq("coach_id", koc.id)
+    .eq("role", "student")
+    .maybeSingle();
+  if (!ogrenci || !haftaGunuGecerli(ogrenci.week_start_day)) notFound();
+
+  // Hafta: adresteki tarihi (yoksa bugünü) içeren, öğrencinin başlangıç gününde başlayan hafta.
+  const bugunT = bugun();
+  const istenen = typeof hafta === "string" && tarihGecerli(hafta) ? hafta : bugunT;
+  const basi = haftaBasi(istenen, ogrenci.week_start_day);
+
+  const [{ data: kayit }, { data: onceki }] = await Promise.all([
+    supabase
+      .from("weeks")
+      .select(
+        "id, status, goals, week_coach_notes(body), tasks(id, date, exam, subject, topic, type, target_questions, target_minutes, resource, description, photo_required, sort_order, status, review_status, submissions(id))",
+      )
+      .eq("student_id", id)
+      .eq("start_date", basi)
+      .maybeSingle(),
+    supabase
+      .from("weeks")
+      .select("tasks(count)")
+      .eq("student_id", id)
+      .eq("start_date", gunEkle(basi, -7))
+      .maybeSingle(),
+  ]);
+
+  const gorevler: Gorev[] = (kayit?.tasks ?? []).map(({ submissions, ...g }) => ({
+    ...g,
+    teslimVar: submissions !== null,
+  }));
+
+  return (
+    <PlanEditoru
+      key={basi}
+      ogrenci={{ id: ogrenci.id, ad: ogrenci.full_name }}
+      basi={basi}
+      bugun={bugunT}
+      hafta={kayit ? { durum: kayit.status, hedefler: kayit.goals ?? "" } : null}
+      ozelNot={kayit?.week_coach_notes?.body ?? ""}
+      gorevler={gorevler}
+      gecenHaftaGorevSayisi={onceki?.tasks[0]?.count ?? 0}
+    />
+  );
+}
