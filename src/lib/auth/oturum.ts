@@ -5,7 +5,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { anaSayfa, rolOku, type Rol } from "./roller";
 
-export type Oturum = { id: string; rol: Rol | null };
+export type Oturum = { id: string; rol: Rol | null; eposta: string | null };
 
 /**
  * Giriş yapan kullanıcı (JWT doğrulanarak). Aynı istekte bir kez çalışır.
@@ -18,7 +18,11 @@ export const oturumAl = cache(async (): Promise<Oturum | null> => {
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (!claims?.sub) return null;
-  return { id: claims.sub, rol: rolOku(claims.app_metadata) };
+  return {
+    id: claims.sub,
+    rol: rolOku(claims.app_metadata),
+    eposta: typeof claims.email === "string" && claims.email ? claims.email : null,
+  };
 });
 
 /** Kullanıcı verilen rolde değilse kendi ana sayfasına (veya girişe) yönlendirir. */

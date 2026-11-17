@@ -146,6 +146,7 @@ export const tr = {
     yeni: "Yeni şifre",
     tekrar: "Yeni şifre (tekrar)",
     kural: "En az 8 karakter.",
+    hesapIpucu: "Bu hesabın giriş e-postası.",
     hatalar: {
       kisa: "Şifre en az 8 karakter olmalı.",
       eslesmiyor: "İki şifre aynı değil.",

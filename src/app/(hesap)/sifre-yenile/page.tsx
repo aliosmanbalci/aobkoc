@@ -5,9 +5,11 @@ import { HataMesaji } from "@/components/form";
 import { HesapKarti } from "@/components/hesap/hesap-karti";
 import { SifreFormu } from "@/components/hesap/sifre-formu";
 import { Yukleniyor } from "@/components/yukleniyor";
+import { baglantiEpostasi } from "@/lib/auth/baglanti-epostasi";
 import { oturumAl } from "@/lib/auth/oturum";
 import { tr } from "@/lib/i18n/tr";
 
+// Başlık sabittir: hesabın e-postası başlığa ve meta etiketlerine (bağlantı önizlemesi) asla konmaz.
 export const metadata: Metadata = { title: tr.sifreYenile.baslik };
 
 export default function SifreYenileSayfasi({ searchParams }: PageProps<"/sifre-yenile">) {
@@ -27,7 +29,8 @@ async function SifreYenileIcerigi({
   const kod = typeof t === "string" && t ? t : null;
 
   // Kod yoksa: giriş yapmış kullanıcı kendi şifresini değiştirebilir.
-  if (!kod && !(await oturumAl())) {
+  const oturum = kod ? null : await oturumAl();
+  if (!kod && !oturum) {
     return (
       <div className="grid gap-4">
         <HataMesaji>{tr.sifreYenile.baglantiYok}</HataMesaji>
@@ -41,5 +44,6 @@ async function SifreYenileIcerigi({
     );
   }
 
-  return <SifreFormu tur="yenile" kod={kod} />;
+  const eposta = kod ? await baglantiEpostasi(kod) : (oturum?.eposta ?? null);
+  return <SifreFormu tur="yenile" kod={kod} eposta={eposta} />;
 }

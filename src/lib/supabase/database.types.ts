@@ -253,6 +253,9 @@ isOneToOne: false
 "purge_auth_audit_log":
 { Args: { "p_email"?: string,"p_user": string }; Returns: number
                            },
+"recovery_link_email":
+{ Args: { "p_token_hash": string }; Returns: string
+                           },
 "review_task":
 { Args: { "p_comment"?: string,"p_copy_date"?: string,"p_result": Database["public"]['Enums']["review_status"],"p_seen"?: string,"p_task": string }; Returns: string
                            },

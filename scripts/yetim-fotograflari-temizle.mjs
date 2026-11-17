@@ -9,7 +9,8 @@
 //   node scripts/yetim-fotograflari-temizle.mjs --yerel [--sil]                → yerel Supabase
 //
 // .env.local içinde NEXT_PUBLIC_SUPABASE_URL ve SUPABASE_SECRET_KEY bulunmalıdır (--yerel'de gerekmez).
-// 9. adımda Vercel'de günlük otomatik çalışacak şekilde bağlanacak.
+// Yayında aynı iş her gün otomatik yapılır (Vercel Cron → /api/cron/yetim-fotograflar, src/lib/teslim/yetim-temizlik.ts).
+// Bu betik elle bakmak/silmek içindir.
 
 import { argv, exit } from "node:process";
 import { createClient } from "@supabase/supabase-js";
