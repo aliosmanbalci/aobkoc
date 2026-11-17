@@ -124,7 +124,7 @@ Enum değerleri ASCII koddur (ör. `SOZ`, `soru_cozumu`, `tamamlandi`); Türkçe
 
 Her adım ayrı bir oturumda, sırayla yapılır ve sonraki adıma geçmeden test edilir. Kod yazmadan önce plan kullanıcıya kısaca gösterilir ve onay beklenir. Adım bitince lint/typecheck/build/`supabase test db` çalıştırılır, kullanıcı uygulamayı dener, onay verirse commit atılır. Kullanıcı teknik değildir: açıklamalar Türkçe, sade ve adım adım olmalı; terminal komutlarında hangi klasörde çalıştırılacağı belirtilmelidir.
 
-Durum: 1.–5. adımlar tamamlandı. 1.–4. adımların migration'ları buluta gönderildi; 5. adımın `20261117030905_gorev_durumu.sql` migration'ı henüz buluta gönderilmedi.
+Durum: 1.–5. adımlar tamamlandı (migration'lar buluta gönderildi; 5. adımın migration'ı da buluta gönderildi).
 Bekleyen (9. adım): bulutta "Reset Password" e-posta şablonu (`supabase/templates/sifre-yenileme.html`) ve özel SMTP ayarlanmadı; o zamana kadar bulutta "Şifremi unuttum" e-postası çalışmaz, koç "Yeni bağlantı üret" kullanır. Site URL / Redirect URL'lere Vercel adresi eklenecek.
 
 1. Proje kurulumu: Next.js, Tailwind, shadcn/ui, Supabase bağlantısı, Git. *Bitti: boş uygulama yerelde açılıyor.*
