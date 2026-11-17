@@ -29,19 +29,22 @@ Paket yöneticisi: npm. Gizli anahtarlar `.env.local` içinde tutulur ve asla co
 
 ## Veri modeli (Supabase migration'ları)
 
-Tüm tablolarda `id` (uuid), `created_at`, `updated_at` bulunur.
+Şemanın gerçek hâli `supabase/migrations/` ve `src/lib/supabase/database.types.ts`'tedir; aşağıdaki tablo özettir.
+Tüm tablolarda `created_at`, `updated_at` bulunur. `profiles.id` doğrudan `auth.users.id`'dir (ayrı `user_id` yok), diğer tablolarda `id` uuid'dir.
+Enum değerleri ASCII koddur (ör. `SOZ`, `soru_cozumu`, `tamamlandi`); Türkçe etiketleri `tr.secenekler` içindedir.
 
 | Tablo | Temel alanlar | Not |
 |---|---|---|
-| `profiles` | user_id, role (coach/student/parent), full_name, phone, coach_id, grade, field (SAY/EA/SÖZ/DİL), target, week_start_day, exam_date, archived | Supabase auth kullanıcısına bağlı |
-| `weeks` | student_id, start_date, status (draft/published), goals, coach_notes (özel) | (student_id, start_date) tekil |
+| `profiles` | id (= auth.users.id), role (coach/student/parent), full_name, phone, coach_id, grade, field (SAY/EA/SOZ/DIL), target, week_start_day (1=Pzt…7=Paz), exam_date, archived | Auth trigger'ı açar |
+| `weeks` | student_id, start_date, status (draft/published), goals | (student_id, start_date) tekil |
+| `week_coach_notes` | week_id (tekil), body | Koçun özel notu; öğrenci için hiçbir politika yok |
 | `tasks` | week_id, student_id, date, exam (TYT/AYT/YDT), subject, topic, type, target_questions, target_minutes, resource, description, photo_required, sort_order, status, review_status | Planın her satırı |
-| `submissions` | task_id, solved, correct, wrong, blank, minutes, note, reason_if_failed, submitted_at | Görev başına bir teslim |
+| `submissions` | task_id (tekil), solved, correct, wrong, blank, minutes, note, reason_if_failed, net (otomatik), submitted_at | Görev başına bir teslim |
 | `submission_photos` | submission_id, storage_path, width, height | Özel (private) bucket |
 | `comments` | task_id, author_id, body, read_at | Görev altındaki yazışma |
-| `mock_exams` | student_id, date, exam_type, name, results (JSON) | Faz 2 |
-| `templates` | coach_id, name, kind (task/week), payload (JSON) | Faz 2 |
-| `daily_checkins` | student_id, date, energy (1–5), note | Faz 2 |
+| `mock_exams` | student_id, date, exam_type, name, results (JSON) | Faz 2, henüz yok |
+| `templates` | coach_id, name, kind (task/week), payload (JSON) | Faz 2, henüz yok |
+| `daily_checkins` | student_id, date, energy (1–5), note | Faz 2, henüz yok |
 
 **Görev alanları:** Yalnızca *ders* ve *açıklama* zorunludur. Görev türleri: Konu çalışma, Soru çözümü, Tekrar, Video ders, Deneme, Paragraf/Okuma, Diğer.
 
@@ -54,8 +57,10 @@ Tüm tablolarda `id` (uuid), `created_at`, `updated_at` bulunur.
 
 ### Güvenlik ve KVKK
 - Her tabloda RLS açık. Öğrenci yalnızca kendi kayıtlarını, koç yalnızca kendisine bağlı öğrencilerin kayıtlarını görür.
-- `weeks.coach_notes` öğrenciye **hiçbir koşulda** gönderilmez. Öğrenci `goals` alanını görür, özel notları görmez.
-- Fotoğraflar private bucket'ta tutulur, yalnızca kısa süreli imzalı URL ile gösterilir.
+- Koçun özel notu (`week_coach_notes`) öğrenciye **hiçbir koşulda** gönderilmez. Öğrenci `goals` alanını görür, özel notları görmez.
+- Fotoğraflar private bucket'ta (`submission-photos`, yol `{student_id}/{submission_id}/{dosya}`) tutulur, yalnızca kısa süreli imzalı URL ile gösterilir.
+- Yetki yardımcıları `private` şemasındadır (API'ye açık değil). Öğrencinin görevde yalnızca `status` değiştirmesi ve 2 gün kilidi trigger'dadır (42501). `anon` rolünün public tablolarda yetkisi yoktur.
+- `comments.read_at`'i yorumun alıcısı RLS ile güncelleyemez; 7. adımda security definer bir RPC gerekir.
 - Platform davetle çalışır: Supabase Auth'ta herkese açık kayıt (signup) kapatılmalıdır (3. adım). Rol ve koç yalnızca `app_metadata`'dan okunur, `user_metadata`'ya asla güvenilmez.
 - Kayıtta aydınlatma metni ve açık rıza alınır, 18 yaş altı için veli onayı alınır. Öğrenci ayrılınca verileri silinebilir olmalıdır.
 
@@ -88,11 +93,15 @@ Tüm tablolarda `id` (uuid), `created_at`, `updated_at` bulunur.
 - `supabase/`: Supabase CLI klasörü. Migration'lar `supabase/migrations/` altına yazılır (`npx supabase ...`).
 - Ortam değişkenleri: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (`.env.example`'a bak). Service role anahtarı asla `NEXT_PUBLIC_` ile başlamaz ve istemciye gitmez.
 - Komutlar: `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`. Bir adım bitmeden önce lint, typecheck ve build hatasız geçmelidir.
+- Supabase CLI (v3): `db push`, `migration list` gibi komutlar **varsayılan olarak yerel** veritabanını hedefler; bulut için `--remote` gerekir. Proje bağlı (`qwlxrsdtkzpcbsegsbmy`, bağlantı bilgisi `supabase/.temp`'te, Git dışı). Buluta yazan komutlar (ör. `db push --remote`) ajan modunda kullanıcının açık onayı olmadan çalışmaz: önce `--dry-run` ile ne gideceğini göster, onay al, sonra `--yes` ile çalıştır. Komutlar proje klasöründe çalıştırılmalıdır.
+- Yeni migration: `npx supabase migration new <ad>`, yerelde `npx supabase db reset`, ardından tipler: `npx supabase gen types typescript --local > src/lib/supabase/database.types.ts`.
 - RLS testleri: `supabase/tests/database/*.test.sql` (pgTAP). Yerel Supabase (Docker) açıkken `npx supabase test db` ile **argümansız** çalıştırılır. Tek dosya yolu verilirse ortak veri dosyası (`supabase/tests/fixtures/veri.psql`, `\ir` ile yüklenir) konteynere aktarılmaz ve test kırılır. Şema veya yetki değişikliğinde testler güncellenir ve geçmelidir.
 
 ## Yol haritası (Faz 1)
 
-Her adım ayrı bir oturumda, sırayla yapılır ve sonraki adıma geçmeden test edilir. Kod yazmadan önce plan kullanıcıya gösterilir ve onay beklenir.
+Her adım ayrı bir oturumda, sırayla yapılır ve sonraki adıma geçmeden test edilir. Kod yazmadan önce plan kullanıcıya kısaca gösterilir ve onay beklenir. Adım bitince lint/typecheck/build/`supabase test db` çalıştırılır, kullanıcı uygulamayı dener, onay verirse commit atılır. Kullanıcı teknik değildir: açıklamalar Türkçe, sade ve adım adım olmalı; terminal komutlarında hangi klasörde çalıştırılacağı belirtilmelidir.
+
+Durum: 1. ve 2. adımlar tamamlandı (şema buluta da gönderildi).
 
 1. Proje kurulumu: Next.js, Tailwind, shadcn/ui, Supabase bağlantısı, Git. *Bitti: boş uygulama yerelde açılıyor.*
 2. Veritabanı şeması ve RLS (migration). *Bitti: öğrenci başka öğrencinin verisini çekemiyor (test edildi).*
