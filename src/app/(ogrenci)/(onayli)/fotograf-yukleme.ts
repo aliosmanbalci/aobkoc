@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { tr } from "@/lib/i18n/tr";
 import { yeniKimlik } from "@/lib/kimlik";
+import { mesgulIsaretle } from "@/lib/pwa/mesgul";
 import { createClient } from "@/lib/supabase/client";
 import { requireSupabaseEnv } from "@/lib/supabase/env";
 import { fotografYolu } from "@/lib/teslim/fotograf";
@@ -139,7 +140,15 @@ export function useFotografYukleme(gorevId: string) {
   /** Fotoğraf silindi vb.: listeyi yeniden okut. */
   const yenile = useCallback(() => setSurum((s) => s + 1), []);
 
-  return { kuyruk, surum, uyari, ekle, tekrarDene, kaldir, yenile, devamEdiyor: kuyruk.some((o) => o.asama !== "hata") };
+  const devamEdiyor = kuyruk.some((o) => o.asama !== "hata");
+  // Yükleme sürerken uygulama ön plana dönünce sayfa kendiliğinden yenilenmez (src/lib/pwa/mesgul.ts).
+  useEffect(() => {
+    const anahtar = `fotograf-${gorevId}`;
+    mesgulIsaretle(anahtar, devamEdiyor);
+    return () => mesgulIsaretle(anahtar, false);
+  }, [gorevId, devamEdiyor]);
+
+  return { kuyruk, surum, uyari, ekle, tekrarDene, kaldir, yenile, devamEdiyor };
 }
 
 /** Kullanıcıya olduğu gibi gösterilecek (Türkçe) hata. */

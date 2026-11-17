@@ -9,6 +9,7 @@ import {
   haftaIcinde,
   haftaninGunu,
   kilitliMi,
+  sinavaKalanGun,
   tarihGecerli,
   type HaftaGunu,
 } from "./hafta";
@@ -173,6 +174,28 @@ describe("kilitliMi (2 gün kilidi)", () => {
     // 17 Kasım 23:59 (TR) → 14 Kasım kilitli, 15 Kasım açık; 18 Kasım 00:00 (TR) → 15 Kasım da kilitli
     expect(kilitliMi("2026-11-15", bugun(new Date("2026-11-17T20:59:00Z")))).toBe(false);
     expect(kilitliMi("2026-11-15", bugun(new Date("2026-11-17T21:00:00Z")))).toBe(true);
+  });
+});
+
+describe("sinavaKalanGun", () => {
+  it("gün farkını verir", () => {
+    expect(sinavaKalanGun("2027-06-19", "2026-11-17")).toBe(214);
+    expect(sinavaKalanGun("2026-11-18", "2026-11-17")).toBe(1);
+    expect(sinavaKalanGun("2026-11-17", "2026-11-17")).toBe(0);
+    expect(sinavaKalanGun("2026-11-16", "2026-11-17")).toBe(-1);
+  });
+
+  it("yıl ve artık yıl geçişini doğru sayar", () => {
+    expect(sinavaKalanGun("2027-01-01", "2026-12-31")).toBe(1);
+    expect(sinavaKalanGun("2028-03-01", "2028-02-28")).toBe(2); // 2028 artık yıl
+  });
+
+  it("Türkiye gece yarısında bir gün azalır (sunucu saati UTC olsa da)", () => {
+    // 20:59 UTC = 23:59 İstanbul (17 Kasım); 21:00 UTC = 00:00 İstanbul (18 Kasım)
+    const once = bugun(new Date("2026-11-17T20:59:00Z"));
+    const sonra = bugun(new Date("2026-11-17T21:00:00Z"));
+    expect(sinavaKalanGun("2026-11-20", once)).toBe(3);
+    expect(sinavaKalanGun("2026-11-20", sonra)).toBe(2);
   });
 });
 

@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, CircleCheck, Clock } from "lucide-react";
+import { ArrowLeft, CalendarDays, CalendarX, CircleCheck, Clock } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -61,6 +61,14 @@ async function Baslik({ params }: Pick<LayoutProps<"/koc/ogrenci/[id]">, "params
                 <Clock aria-hidden />
                 {tr.koc.durum.davetBekliyor}
               </Badge>
+            )}
+            {!o.exam_date && !o.archived && (
+              <Link href={`/koc/ogrenci/${o.id}/profil`} className="rounded-4xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                <Badge className="bg-amber-100 text-amber-900 hover:bg-amber-200 dark:bg-amber-950 dark:text-amber-200">
+                  <CalendarX aria-hidden />
+                  {tr.ogrenciDetay.sinavTarihiYok}
+                </Badge>
+              </Link>
             )}
           </div>
         </div>

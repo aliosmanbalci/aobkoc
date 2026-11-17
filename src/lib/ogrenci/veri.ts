@@ -63,6 +63,13 @@ export async function haftaBaslangicGunu(ogrenciId: string): Promise<HaftaGunu> 
   return haftaGunuGecerli(data?.week_start_day) ? data.week_start_day : 1;
 }
 
+/** Öğrencinin YKS tarihi (koç girer; profiles.exam_date). Girilmemişse null. */
+export async function sinavTarihi(ogrenciId: string): Promise<Tarih | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("profiles").select("exam_date").eq("id", ogrenciId).maybeSingle();
+  return data?.exam_date ?? null;
+}
+
 /**
  * `basi`'nda başlayan 7 günle kesişen yayınlanmış haftaların hedefleri.
  * Koç hafta başlangıç gününü sonradan değiştirdiyse birden fazla hafta kesişebilir.

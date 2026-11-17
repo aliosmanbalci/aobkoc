@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anMetni, haftaAraligi, kisaGunAy } from "./bicim";
+import { anMetni, gunAyYil, haftaAraligi, kisaGunAy } from "./bicim";
 
 describe("anMetni (Türkiye saati)", () => {
   // 17 Kasım 2026 15:00 Türkiye saati = 12:00 UTC
@@ -29,6 +29,9 @@ describe("anMetni (Türkiye saati)", () => {
 describe("kısa biçimler", () => {
   it("kisaGunAy", () => {
     expect(kisaGunAy("2026-11-16")).toBe("Pzt 16 Kasım");
+  });
+  it("gunAyYil", () => {
+    expect(gunAyYil("2027-06-19")).toBe("19 Haziran 2027");
   });
   it("haftaAraligi", () => {
     expect(haftaAraligi("2026-11-16")).toBe("16–22 Kasım 2026");

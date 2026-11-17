@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { buttonVariants } from "@/components/ui/button";
+import { AnaEkranKarti } from "@/components/pwa/ana-ekran";
 import { Yukleniyor } from "@/components/yukleniyor";
 import { rolGerekli } from "@/lib/auth/oturum";
 import { tr } from "@/lib/i18n/tr";
@@ -11,6 +12,7 @@ import { anMetni } from "@/lib/tarih/bicim";
 import { bugun } from "@/lib/tarih/hafta";
 import { sayiYaz } from "@/lib/teslim/kurallar";
 import { PanelListesi, type PanelKarti } from "./panel-listesi";
+import { SinavTarihiKarti } from "./sinav-tarihi-karti";
 
 export const metadata: Metadata = { title: tr.koc.baslik };
 
@@ -24,6 +26,7 @@ export default function KocSayfasi() {
           {tr.koc.ogrenciEkle}
         </Link>
       </div>
+      <AnaEkranKarti />
       <Suspense fallback={<Yukleniyor />}>
         <Panel />
       </Suspense>
@@ -104,6 +107,8 @@ async function Panel() {
           </Link>
         )}
       </div>
+
+      <SinavTarihiKarti tarihler={aktifler.map((o) => o.sinavTarihi)} />
 
       <PanelListesi kartlar={kartlar} />
     </div>

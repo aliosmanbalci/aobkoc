@@ -7,7 +7,9 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Statik dosyalar, görseller ve public/kutuphane (fotoğraf sıkıştırma worker betiği) hariç tüm yollar
-    "/((?!_next/static|_next/image|kutuphane/|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    // Statik dosyalar, görseller, public/kutuphane (fotoğraf sıkıştırma worker betiği) ve PWA dosyaları hariç tüm yollar.
+    // PWA dosyaları (service worker, bildirge, çevrimdışı sayfası, simgeler, açılış görselleri) girişsiz de açılmalı:
+    // giriş sayfasına yönlenirse telefon uygulamayı kuramaz.
+    "/((?!_next/static|_next/image|kutuphane/|favicon.ico|sw\\.js$|manifest\\.webmanifest$|cevrimdisi$|simgeler/|acilis/|icon$|apple-icon$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

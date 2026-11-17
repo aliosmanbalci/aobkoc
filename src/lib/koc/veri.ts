@@ -81,6 +81,8 @@ export type PanelOgrencisi = {
   /** KVKK onayı verip hesabını kullanmaya başladı mı? */
   aktif: boolean;
   arsiv: boolean;
+  /** YKS tarihi (profiles.exam_date) */
+  sinavTarihi: Tarih | null;
   sonGiris: string | null;
   sonIslem: string | null;
   /** Bu haftanın planı: yok / taslak / yayında */
@@ -107,7 +109,7 @@ export async function panelVerisi(kocId: string, bugunT: Tarih = bugunAl()): Pro
   const [{ data: ogrenciler, error }, { data: sayaclar }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, full_name, grade, field, week_start_day, archived, last_seen_at, consents(id)")
+      .select("id, full_name, grade, field, week_start_day, archived, exam_date, last_seen_at, consents(id)")
       .eq("coach_id", kocId)
       .eq("role", "student")
       .order("full_name"),
@@ -163,6 +165,7 @@ export async function panelVerisi(kocId: string, bugunT: Tarih = bugunAl()): Pro
       alan: o.field,
       aktif: o.consents.length > 0,
       arsiv: o.archived,
+      sinavTarihi: o.exam_date,
       sonGiris: o.last_seen_at,
       sonIslem: s?.last_activity_at ?? null,
       haftaDurumu: kayit?.status ?? null,

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { KopyaKaydi } from "@/components/pwa/kopya-kaydi";
 import { Yukleniyor } from "@/components/yukleniyor";
 import { onayVarMi } from "@/lib/auth/profil";
 import { createClient } from "@/lib/supabase/server";
@@ -23,8 +24,9 @@ async function OnayKapisi({ children }: { children: React.ReactNode }) {
   return (
     <>
       {/* Alt menünün altında içerik kalmasın. */}
-      <div className="pb-20">{children}</div>
+      <div className="pb-[calc(5rem+env(safe-area-inset-bottom))]">{children}</div>
       <AltMenu />
+      <KopyaKaydi />
     </>
   );
 }

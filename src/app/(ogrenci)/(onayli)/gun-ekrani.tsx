@@ -13,6 +13,7 @@ export function GunEkrani({
   geride = [],
   bosMetin,
   ust,
+  sag,
 }: {
   baslik: string;
   tarihMetni: string;
@@ -23,6 +24,8 @@ export function GunEkrani({
   bosMetin: string;
   /** Başlığın altında gösterilecek içerik (ör. koçun yeni yorumları) */
   ust?: React.ReactNode;
+  /** Başlığın sağında (ör. YKS geri sayımı) */
+  sag?: React.ReactNode;
 }) {
   return (
     <div className="grid gap-6">
@@ -31,7 +34,7 @@ export function GunEkrani({
           <h1 className="text-2xl font-semibold tracking-tight">{baslik}</h1>
           <p className="text-muted-foreground">{tarihMetni}</p>
         </div>
-        {/* 8. adım: YKS geri sayımı bu alana gelecek. */}
+        {sag}
       </header>
 
       {ust}

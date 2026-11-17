@@ -35,7 +35,7 @@ export function TamEkranFotograf({
   return (
     <Dialog open onOpenChange={(a) => !a && onKapat()}>
       <DialogContent
-        className="flex h-[100dvh] max-h-none w-full max-w-none flex-col gap-3 rounded-none bg-black p-3 text-white ring-0 sm:h-[90dvh] sm:max-w-3xl sm:rounded-xl"
+        className="flex h-[100dvh] max-h-none w-full max-w-none flex-col gap-3 rounded-none bg-black p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-white ring-0 sm:h-[90dvh] sm:max-w-3xl sm:rounded-xl sm:p-3"
         onKeyDown={(e) => {
           if (e.key === "ArrowLeft") git(sira - 1);
           if (e.key === "ArrowRight") git(sira + 1);

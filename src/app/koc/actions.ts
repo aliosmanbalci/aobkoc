@@ -1,12 +1,15 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { authHataMesaji, epostaGecerli, metin } from "@/lib/auth/dogrulama";
 import { rolGerekli } from "@/lib/auth/oturum";
 import { tr } from "@/lib/i18n/tr";
+import type { UygulamaKapsami } from "@/lib/koc/sinav-tarihi";
 import { siteAdresi } from "@/lib/site-adresi";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
+import { tarihGecerli } from "@/lib/tarih/hafta";
 import { telefonNormallestir } from "@/lib/telefon";
 
 export type BaglantiBilgisi = {
@@ -120,4 +123,38 @@ export async function yeniBaglantiUret(ogrenciId: string): Promise<BaglantiDurum
   if (!baglanti) return { hata: tr.ortak.beklenmeyenHata };
 
   return { baglanti: { ad: ogrenci.full_name, telefon: ogrenci.phone, baglanti, tur } };
+}
+
+// ---------------------------------------------------------------------------
+// YKS tarihini tüm aktif öğrencilere uygula
+// ---------------------------------------------------------------------------
+
+export type TopluTarihDurumu = { hata?: string; guncellenen?: number };
+
+/**
+ * Seçilen sınav tarihini koçun arşivde olmayan tüm öğrencilerine yazar. Tek UPDATE (hepsi ya da hiçbiri), koçun
+ * kendi oturumuyla (RLS altında). "bos": yalnızca tarihi girilmemişler; "hepsi": farklı tarihi olanlar da değişir
+ * (ekran önce sorar). Zaten bu tarihi taşıyanlara dokunulmaz.
+ */
+export async function sinavTarihiUygula(tarih: string, kapsam: UygulamaKapsami): Promise<TopluTarihDurumu> {
+  const koc = await rolGerekli("coach");
+  if (!tarihGecerli(tarih)) return { hata: tr.ogrenciDetay.profil.hatalar.tarih };
+  if (kapsam !== "bos" && kapsam !== "hepsi") return { hata: tr.ortak.beklenmeyenHata };
+
+  const supabase = await createClient();
+  let sorgu = supabase
+    .from("profiles")
+    .update({ exam_date: tarih })
+    .eq("coach_id", koc.id)
+    .eq("role", "student")
+    .eq("archived", false);
+  sorgu = kapsam === "bos" ? sorgu.is("exam_date", null) : sorgu.or(`exam_date.is.null,exam_date.neq.${tarih}`);
+  const { data, error } = await sorgu.select("id");
+  if (error) {
+    console.error("[sınav tarihi] toplu yazılamadı", error.code, error.message);
+    return { hata: tr.ortak.beklenmeyenHata };
+  }
+
+  refresh();
+  return { guncellenen: data.length };
 }

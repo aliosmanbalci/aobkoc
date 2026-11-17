@@ -2,6 +2,7 @@
 
 import { Lock, MessageSquare } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
+import { cn } from "cn";
 import { HataMesaji } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -86,7 +87,13 @@ export function AyrintiPenceresi({
 
   return (
     <Dialog open onOpenChange={(a) => !a && !kaydediliyor && onKapat()}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none sm:max-w-lg">
+      <DialogContent
+        className={cn(
+          "max-h-[92dvh] overflow-y-auto max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none sm:max-w-lg",
+          // iPhone alt çubuğu: kaydet çubuğu varsa boşluk onun içinde, yoksa pencerenin altında.
+          kilitli && "max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))]",
+        )}
+      >
         <DialogHeader>
           <DialogTitle>{t.baslik}</DialogTitle>
           <DialogDescription>
@@ -250,7 +257,7 @@ export function AyrintiPenceresi({
           <HataMesaji>{hata}</HataMesaji>
 
           {!kilitli && (
-            <DialogFooter className="sticky -bottom-4 z-10">
+            <DialogFooter className="sticky -bottom-4 z-10 max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))]">
               <Button type="button" variant="outline" className="h-10" disabled={kaydediliyor} onClick={onKapat}>
                 {tr.ortak.vazgec}
               </Button>

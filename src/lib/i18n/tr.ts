@@ -9,6 +9,7 @@ type Enums = Database["public"]["Enums"];
 export const tr = {
   uygulama: {
     ad: "YKS Koçluk",
+    uzunAd: "YKS Koçluk Takip",
     aciklama: "Haftalık planlama ve günlük görev takip platformu",
   },
   anaSayfa: {
@@ -42,6 +43,62 @@ export const tr = {
     kaydet: "Kaydet",
     kaydediliyor: "Kaydediliyor…",
     kaydedildi: "Kaydedildi",
+    ayarlar: "Ayarlar",
+  },
+  tema: {
+    etiket: "Görünüm",
+    acik: "Açık",
+    koyu: "Koyu",
+    sistem: "Sistem (telefonun ayarı)",
+  },
+  /** Ana ekrana ekleme, çevrimdışı görüntüleme ve güncelleme. */
+  pwa: {
+    anaEkran: {
+      menu: "Ana ekrana ekle",
+      baslik: "Uygulamayı ana ekrana ekle",
+      kart: "Ana ekrana eklersen uygulama gibi tek dokunuşla, tam ekran açılır.",
+      nasil: "Nasıl eklenir?",
+      gosterme: "Bir daha gösterme",
+      yukle: "Yükle",
+      girisNotu:
+        "Ana ekrandan ilk açışında e-posta adresin ve şifrenle bir kez giriş yapman gerekebilir. Sonra hep açık kalır.",
+      ekli: "Uygulama ana ekrandan açık. Ekleme gerekmiyor.",
+      iphone: {
+        baslik: "iPhone (Safari)",
+        adimlar: [
+          "Bu sayfayı Safari'de aç.",
+          "Alttaki Paylaş düğmesine dokun (kutudan çıkan ok). Görünmüyorsa önce adres çubuğundaki ••• düğmesine dokun.",
+          "Listede aşağı kaydırıp \"Ana Ekrana Ekle\"ye dokun.",
+          "\"Web uygulaması olarak aç\" açık kalsın, sonra \"Ekle\"ye dokun.",
+          "Ana ekrandaki \"YKS Koçluk\" simgesinden aç.",
+        ],
+      },
+      android: {
+        baslik: "Android (Chrome)",
+        adimlar: [
+          "Bu sayfayı Chrome'da aç.",
+          "Sağ üstteki ⋮ menüsüne dokun.",
+          "\"Ana ekrana ekle\"ye (veya \"Uygulamayı yükle\"ye) dokun, sonra \"Yükle\"yi onayla.",
+          "Ana ekrandaki \"YKS Koçluk\" simgesinden aç.",
+        ],
+      },
+      bilgisayar: {
+        baslik: "Mac (Safari)",
+        adimlar: ["Menü çubuğunda Dosya → \"Dock'a Ekle…\" seç.", "\"Ekle\"ye tıkla; uygulama Dock'tan ayrı pencerede açılır."],
+      },
+    },
+    cevrimdisi: {
+      kopya: (zaman: string) =>
+        `İnternet bağlantısı yok. Bu ekranın son kaydedilen hâlini görüyorsun (${zaman}). İşaretleme, bağlantı gelince açılır.`,
+      canli: "İnternet bağlantısı yok. Değişiklikler bağlantı gelince yapılabilir.",
+      baslik: "İnternet bağlantısı yok",
+      metin: "Bu sayfa çevrimdışıyken açılamıyor. Bağlantı gelince sayfa kendiliğinden yenilenir.",
+      tekrarDene: "Tekrar dene",
+      sonBugun: "Son kaydedilen Bugün ekranını aç",
+    },
+    yenile: {
+      serit: "Ekran güncel olmayabilir. Yenilemek için dokun.",
+    },
   },
   tarih: {
     aylar: [
@@ -63,6 +120,8 @@ export const tr = {
     gonder: "Giriş yap",
     gonderiliyor: "Giriş yapılıyor…",
     sifremiUnuttum: "Şifremi unuttum",
+    anaEkranNotu:
+      "Ana ekrandaki uygulama, Safari'deki girişini görmeyebilir. Bir kez daha giriş yapman yeterli; sonra hep açık kalır.",
     hatalar: {
       eksik: "E-posta ve şifreyi girin.",
       bilgiYanlis: "E-posta veya şifre hatalı.",
@@ -155,6 +214,14 @@ export const tr = {
       yeniYorumlar: (n: number) => (n === 1 ? "Koçundan 1 yeni yorum" : `Koçundan ${n} yeni yorum`),
       gerideKalanlar: "Geride kalanlar",
       gerideAciklama: "Bu görevler kilitlenmeden önce işaretleyebilirsin.",
+    },
+    geriSayim: {
+      yksye: "YKS'ye",
+      gun: "gün",
+      etiket: (n: number) => `YKS'ye ${n} gün kaldı`,
+      yarin: "YKS yarın",
+      sinavZamani: "Sınav zamanı",
+      basarilar: "Başarılar!",
     },
     gun: {
       gorevYok: "Bu gün için görev yok.",
@@ -317,6 +384,26 @@ export const tr = {
       geride: "Geride",
       detay: "Öğrenci sayfası",
       davet: "Davet bağlantısı",
+    },
+    sinavTarihi: {
+      baslik: "YKS tarihi",
+      ayarla: "YKS tarihini ayarla",
+      hepsinde: (tarih: string) => `Tüm aktif öğrencilerde: ${tarih}`,
+      karisik: "Öğrencilerin sınav tarihleri farklı.",
+      eksik: (n: number) => `${n} öğrencinin sınav tarihi girilmemiş`,
+      pencereAciklama:
+        "Tarih, arşivde olmayan tüm öğrencilerinize tek seferde uygulanır. Öğrencinin Bugün ekranındaki geri sayım bu tarihi kullanır. Tek bir öğrencinin tarihini Profil sekmesinden değiştirebilirsiniz.",
+      tarih: "Sınav tarihi (ilk gün)",
+      farkli: (n: number) =>
+        n === 1
+          ? "1 öğrencinin farklı bir sınav tarihi var. Onunki de değişsin mi?"
+          : `${n} öğrencinin farklı bir sınav tarihi var. Onlarınki de değişsin mi?`,
+      hepsine: (n: number) => `Hepsine uygula (${n})`,
+      boslara: (n: number) => `Yalnızca tarihi boş olanlara (${n})`,
+      uygula: (n: number) => `${n} öğrenciye uygula`,
+      zatenAyni: "Tüm aktif öğrencilerde bu tarih zaten kayıtlı.",
+      uygulandi: (n: number) => `${n} öğrencinin sınav tarihi güncellendi.`,
+      tarihSec: "Önce bir tarih seçin.",
     },
     bos: "Henüz öğrenci eklemediniz. İlk öğrencinizi ekleyip davet bağlantısını gönderin.",
     durum: {
@@ -603,6 +690,7 @@ export const tr = {
       profil: "Profil",
     },
     planiDuzenle: "Planı düzenle",
+    sinavTarihiYok: "Sınav tarihi girilmemiş",
     taslak: "Taslak",
     planYok: "Bu hafta için plan yok.",
     ilerleme: (tamamlanan: number, toplam: number, yuzde: number) => `Tamamlanan: ${tamamlanan} / ${toplam} (%${yuzde})`,

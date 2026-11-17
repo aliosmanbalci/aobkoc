@@ -11,6 +11,11 @@ export function gunAy(t: Tarih): string {
   return `${gun} ${ayAdi(ay)}`;
 }
 
+/** "19 Haziran 2027" */
+export function gunAyYil(t: Tarih): string {
+  return `${gunAy(t)} ${parcalar(t).yil}`;
+}
+
 /** "Pazartesi" */
 export function gunAdi(t: Tarih): string {
   return tr.secenekler.gun[haftaninGunu(t)];

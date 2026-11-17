@@ -160,7 +160,7 @@ function TekrarPenceresi({
 
   return (
     <Dialog open onOpenChange={(a) => !a && onKapat()}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none sm:max-w-lg">
+      <DialogContent className="max-h-[92dvh] overflow-y-auto max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none sm:max-w-lg max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <DialogHeader>
           <DialogTitle>{t.tekrar.baslik}</DialogTitle>
           <DialogDescription>{t.tekrar.aciklama}</DialogDescription>

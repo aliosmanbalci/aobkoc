@@ -1,9 +1,10 @@
 "use client";
 
 import { CalendarCheck } from "lucide-react";
-import { useOptimistic, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { tr } from "@/lib/i18n/tr";
 import { ilerleme, type GorevDurumu, type OgrenciGorevi } from "@/lib/plan/durum";
+import { kopyayiKaydet } from "@/lib/pwa/onbellek";
 import { gunAdi } from "@/lib/tarih/bicim";
 import { gunFarki, kilitliMi, type Tarih } from "@/lib/tarih/hafta";
 import { durumDegistir } from "./eylemler";
@@ -46,6 +47,11 @@ export function GorevListesi({
   const [, baslat] = useTransition();
   const [hata, setHata] = useState<{ id: string; mesaj: string }>();
   const [nedenGorevi, setNedenGorevi] = useState<OgrenciGorevi | null>(null);
+
+  // Sunucudan yeni veri geldi (işaretleme, teslim, fotoğraf sonrası): çevrimdışı kopya da güncellensin.
+  useEffect(() => {
+    kopyayiKaydet();
+  }, [gorevler]);
 
   function kaydet(gorev: OgrenciGorevi, durum: GorevDurumu, neden?: string) {
     setHata(undefined);

@@ -93,3 +93,8 @@ export const KILIT_GUN = 2;
 export function kilitliMi(t: Tarih, bugunT: Tarih): boolean {
   return gunFarki(t, bugunT) > KILIT_GUN;
 }
+
+/** Sınav gününe kaç gün var (Türkiye tarihine göre): yarın 1, bugün 0, dün −1. */
+export function sinavaKalanGun(sinav: Tarih, bugunT: Tarih): number {
+  return gunFarki(bugunT, sinav);
+}
