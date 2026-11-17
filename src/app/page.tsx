@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import {
   SupabaseDurumu,
   SupabaseDurumuYukleniyor,
 } from "@/components/supabase-durum";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -20,12 +22,15 @@ export default function Home() {
           {tr.anaSayfa.baslik}
         </h1>
         <p className="text-muted-foreground">{tr.anaSayfa.altBaslik}</p>
+        <Link href="/giris" className={buttonVariants({ size: "lg", className: "h-10" })}>
+          {tr.anaSayfa.girisYap}
+        </Link>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle>{tr.sistemDurumu.baslik}</CardTitle>
-          <CardDescription>{tr.anaSayfa.yakinda}</CardDescription>
+          <CardDescription>{tr.sistemDurumu.supabase}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
           <Suspense fallback={<SupabaseDurumuYukleniyor />}>

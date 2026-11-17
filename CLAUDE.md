@@ -42,6 +42,7 @@ Enum değerleri ASCII koddur (ör. `SOZ`, `soru_cozumu`, `tamamlandi`); Türkçe
 | `submissions` | task_id (tekil), solved, correct, wrong, blank, minutes, note, reason_if_failed, net (otomatik), submitted_at | Görev başına bir teslim |
 | `submission_photos` | submission_id, storage_path, width, height | Özel (private) bucket |
 | `comments` | task_id, author_id, body, read_at | Görev altındaki yazışma |
+| `consents` | user_id, version, explicit_consent, is_minor, parent_consent | KVKK onay kaydı; yalnızca kişi kendi adına ekler, kimse değiştiremez/silemez |
 | `mock_exams` | student_id, date, exam_type, name, results (JSON) | Faz 2, henüz yok |
 | `templates` | coach_id, name, kind (task/week), payload (JSON) | Faz 2, henüz yok |
 | `daily_checkins` | student_id, date, energy (1–5), note | Faz 2, henüz yok |
@@ -61,7 +62,11 @@ Enum değerleri ASCII koddur (ör. `SOZ`, `soru_cozumu`, `tamamlandi`); Türkçe
 - Fotoğraflar private bucket'ta (`submission-photos`, yol `{student_id}/{submission_id}/{dosya}`) tutulur, yalnızca kısa süreli imzalı URL ile gösterilir.
 - Yetki yardımcıları `private` şemasındadır (API'ye açık değil). Öğrencinin görevde yalnızca `status` değiştirmesi ve 2 gün kilidi trigger'dadır (42501). `anon` rolünün public tablolarda yetkisi yoktur.
 - `comments.read_at`'i yorumun alıcısı RLS ile güncelleyemez; 7. adımda security definer bir RPC gerekir.
-- Platform davetle çalışır: Supabase Auth'ta herkese açık kayıt (signup) kapatılmalıdır (3. adım). Rol ve koç yalnızca `app_metadata`'dan okunur, `user_metadata`'ya asla güvenilmez.
+- Platform davetle çalışır: herkese açık kayıt (signup) yerelde ve bulutta kapalıdır. Rol ve koç yalnızca `app_metadata`'dan okunur, `user_metadata`'ya asla güvenilmez.
+- Auth yönetici API'si `app_metadata`'yı kullanıcı satırı açıldıktan *sonra* UPDATE ile yazar; profil bu yüzden `on_auth_user_app_metadata_changed` trigger'ıyla eşitlenir (insert trigger'ı rolü göremez).
+- Hesapları yalnızca sunucu açar (`src/lib/supabase/admin.ts`, secret key). Admin istemcisi yalnızca yetki kontrolünden sonra kullanılır; mümkünse yazma koçun kendi oturumuyla (RLS altında) yapılır.
+- Davet ve şifre bağlantıları `generateLink({type: "recovery"})` ile üretilir, e-posta gönderilmez: `/davet?t=<hashed_token>` (ilk şifre + KVKK) ve `/sifre-yenile?t=...`. Kod sayfa açılınca değil form gönderilince `verifyOtp` ile kullanılır (WhatsApp önizlemesi kodu tüketmesin). Yeni bağlantı eskisini geçersiz kılar; süre OTP expiry = 24 saat.
+- KVKK onayı olmayan öğrenci öğrenci sayfalarına girmeden `/onay`'a yönlendirilir. Aydınlatma metni `tr.kvkk.metin`'de; değişirse `KVKK_SURUMU` (`src/lib/auth/dogrulama.ts`) da değişir.
 - Kayıtta aydınlatma metni ve açık rıza alınır, 18 yaş altı için veli onayı alınır. Öğrenci ayrılınca verileri silinebilir olmalıdır.
 
 ### Arayüz
@@ -91,6 +96,11 @@ Enum değerleri ASCII koddur (ör. `SOZ`, `soru_cozumu`, `tamamlandi`); Türkçe
 - `src/lib/i18n/tr.ts`: tüm arayüz metinleri.
 - `src/lib/supabase/`: `client.ts` (tarayıcı), `server.ts` (sunucu), `proxy.ts` (oturum yenileme), `env.ts`.
 - `supabase/`: Supabase CLI klasörü. Migration'lar `supabase/migrations/` altına yazılır (`npx supabase ...`).
+- `src/lib/auth/`: `roller.ts` (rol → ana sayfa, açık yollar), `oturum.ts` (`oturumAl`, `rolGerekli`), `eylemler.ts` (giriş/çıkış/şifre Server Action'ları), `dogrulama.ts`, `profil.ts`.
+- Yönlendirme: `src/proxy.ts` iyimser yönlendirme yapar (girişsiz → `/giris`, koç → `/koc`, öğrenci → `/bugun`); asıl kontrol layout'lardaki `rolGerekli` ve RLS'dedir.
+- Oturum okuyan kod `oturumAl` üzerinden gider; içinde `await connection()` vardır (Supabase `getClaims` saat kullanır, prerender'da hata verir).
+- Formlar `useFormEylemi` (`src/components/form-eylemi.ts`) ile gönderilir; React'in hata sonrası formu sıfırlamasını önler.
+- Koç hesabı: `node --env-file=.env.local scripts/koc-olustur.mjs` (proje klasöründe; var olan e-postaya dokunmaz). Bağlantılar isteğin adresiyle üretilir; isteğe bağlı `SITE_URL` bunu sabitler.
 - Ortam değişkenleri: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (`.env.example`'a bak). Secret key yalnızca sunucu kodunda (`import "server-only"`) kullanılır, asla `NEXT_PUBLIC_` ile başlamaz ve istemciye gitmez. Kullanıcıdan anahtarı sohbete yapıştırmasını isteme; `.env.local`'a kendisi girer.
 - Komutlar: `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`. Bir adım bitmeden önce lint, typecheck ve build hatasız geçmelidir.
 - Supabase CLI (v3): `db push`, `migration list` gibi komutlar **varsayılan olarak yerel** veritabanını hedefler; bulut için `--remote` gerekir. Proje bağlı (`qwlxrsdtkzpcbsegsbmy`, bağlantı bilgisi `supabase/.temp`'te, Git dışı). Buluta yazan komutlar (ör. `db push --remote`) ajan modunda kullanıcının açık onayı olmadan çalışmaz: önce `--dry-run` ile ne gideceğini göster, onay al, sonra `--yes` ile çalıştır. Komutlar proje klasöründe çalıştırılmalıdır.
@@ -101,7 +111,8 @@ Enum değerleri ASCII koddur (ör. `SOZ`, `soru_cozumu`, `tamamlandi`); Türkçe
 
 Her adım ayrı bir oturumda, sırayla yapılır ve sonraki adıma geçmeden test edilir. Kod yazmadan önce plan kullanıcıya kısaca gösterilir ve onay beklenir. Adım bitince lint/typecheck/build/`supabase test db` çalıştırılır, kullanıcı uygulamayı dener, onay verirse commit atılır. Kullanıcı teknik değildir: açıklamalar Türkçe, sade ve adım adım olmalı; terminal komutlarında hangi klasörde çalıştırılacağı belirtilmelidir.
 
-Durum: 1. ve 2. adımlar tamamlandı (şema buluta da gönderildi).
+Durum: 1., 2. ve 3. adımlar tamamlandı (migration'lar buluta da gönderildi).
+Bekleyen (9. adım): bulutta "Reset Password" e-posta şablonu (`supabase/templates/sifre-yenileme.html`) ve özel SMTP ayarlanmadı; o zamana kadar bulutta "Şifremi unuttum" e-postası çalışmaz, koç "Yeni bağlantı üret" kullanır. Site URL / Redirect URL'lere Vercel adresi eklenecek.
 
 1. Proje kurulumu: Next.js, Tailwind, shadcn/ui, Supabase bağlantısı, Git. *Bitti: boş uygulama yerelde açılıyor.*
 2. Veritabanı şeması ve RLS (migration). *Bitti: öğrenci başka öğrencinin verisini çekemiyor (test edildi).*

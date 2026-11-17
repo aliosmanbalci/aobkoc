@@ -27,6 +27,29 @@ select is((select role::text from public.profiles where id = 'eeeeeeee-eeee-eeee
 select is((select coach_id from public.profiles where id = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'), null,
   'user_metadata.coach_id dikkate alınmaz');
 
+-- app_metadata sonradan yazılınca profil eşitlenir
+-- (Auth yönetici API'si kullanıcıyı önce açar, app_metadata'yı ardından UPDATE ile yazar.)
+insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+values ('ffffffff-ffff-ffff-ffff-ffffffffffff', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+  'davetli@test.local', '{"provider":"email"}', '{"full_name":"Davetli"}', now(), now());
+update auth.users
+  set raw_app_meta_data = raw_app_meta_data || json_build_object('role', 'student', 'coach_id', tests.id('koc2'))::jsonb
+  where id = 'ffffffff-ffff-ffff-ffff-ffffffffffff';
+select is((select coach_id from public.profiles where id = 'ffffffff-ffff-ffff-ffff-ffffffffffff'), tests.id('koc2'),
+  'app_metadata.coach_id sonradan yazılınca profile geçer');
+update auth.users
+  set raw_app_meta_data = raw_app_meta_data || '{"role":"coach"}'::jsonb
+  where id = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
+select is((select role::text from public.profiles where id = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'), 'coach',
+  'app_metadata.role sonradan yazılınca profile geçer');
+update auth.users
+  set raw_user_meta_data = raw_user_meta_data || json_build_object('coach_id', tests.id('koc1'), 'role', 'parent')::jsonb
+  where id = 'ffffffff-ffff-ffff-ffff-ffffffffffff';
+select is((select role::text || ' ' || coach_id::text from public.profiles where id = 'ffffffff-ffff-ffff-ffff-ffffffffffff'),
+  'student ' || tests.id('koc2')::text, 'user_metadata değişikliği rolü ve koçu etkilemez');
+select is((select coach_id from public.profiles where id = tests.id('ogrenciA')), tests.id('koc1'),
+  'eşitleme diğer profillere dokunmaz');
+
 -- Görünürlük: öğrenci
 select tests.giris('ogrenciA');
 select is(tests.gorunen('select 1 from public.profiles'), 2::bigint, 'öğrenci A yalnızca kendini ve koçunu görür (2 satır)');

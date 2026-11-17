@@ -49,6 +49,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"consents": {
+                  Row: {
+                    "created_at": string,"explicit_consent": boolean,"id": string,"is_minor": boolean,"parent_consent": boolean,"updated_at": string,"user_id": string,"version": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"explicit_consent": boolean,"id"?: string,"is_minor": boolean,"parent_consent"?: boolean,"updated_at"?: string,"user_id"?: string,"version": string
+                  }
+                  Update: {
+                    "created_at"?: string,"explicit_consent"?: boolean,"id"?: string,"is_minor"?: boolean,"parent_consent"?: boolean,"updated_at"?: string,"user_id"?: string,"version"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "consents_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "archived": boolean,"coach_id": string | null,"created_at": string,"exam_date": string | null,"field": Database["public"]['Enums']["student_field"] | null,"full_name": string,"grade": string | null,"id": string,"phone": string | null,"role": Database["public"]['Enums']["user_role"],"target": string | null,"updated_at": string,"week_start_day": number
