@@ -9,6 +9,7 @@ import { rolGerekli } from "@/lib/auth/oturum";
 import { tr } from "@/lib/i18n/tr";
 import { uuidGecerli, type Gorev } from "@/lib/plan/gorev";
 import { createClient } from "@/lib/supabase/server";
+import { teslimVarMi } from "@/lib/teslim/kurallar";
 import { bugun, gunEkle, haftaBasi, haftaGunuGecerli, tarihGecerli } from "@/lib/tarih/hafta";
 import { PlanEditoru } from "./plan-editoru";
 
@@ -57,7 +58,7 @@ async function Plan({ params, searchParams }: Pick<PageProps<"/koc/ogrenci/[id]/
     supabase
       .from("weeks")
       .select(
-        "id, status, goals, week_coach_notes(body), tasks(id, date, exam, subject, topic, type, target_questions, target_minutes, resource, description, photo_required, sort_order, status, review_status, submissions(id))",
+        "id, status, goals, week_coach_notes(body), tasks(id, date, exam, subject, topic, type, target_questions, target_minutes, resource, description, photo_required, sort_order, status, review_status, submissions(solved, correct, wrong, blank, minutes, note, reason_if_failed, submission_photos(count)))",
       )
       .eq("student_id", id)
       .eq("start_date", basi)
@@ -72,7 +73,7 @@ async function Plan({ params, searchParams }: Pick<PageProps<"/koc/ogrenci/[id]/
 
   const gorevler: Gorev[] = (kayit?.tasks ?? []).map(({ submissions, ...g }) => ({
     ...g,
-    teslimVar: submissions !== null,
+    teslimVar: teslimVarMi(submissions),
   }));
 
   return (

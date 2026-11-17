@@ -68,6 +68,11 @@ describe("durumHatasi", () => {
     expect(durumHatasi("YK004")).toBe(tr.ogrenci.hatalar.neden);
     expect(durumHatasi("22001")).toBe(tr.ogrenci.hatalar.uzun);
     expect(durumHatasi("P0002")).toBe(tr.ogrenci.hatalar.gorevBulunamadi);
+    expect(durumHatasi("YK005")).toBe(tr.ogrenci.hatalar.sonFotograf);
+    expect(durumHatasi("YK006")).toBe(tr.ogrenci.hatalar.tutarsiz);
+    expect(durumHatasi("22003")).toBe(tr.ogrenci.hatalar.sayi);
+    expect(durumHatasi("22023")).toBe(tr.ogrenci.hatalar.sayi);
+    expect(durumHatasi("23514")).toBe(tr.ogrenci.hatalar.fotografSiniri);
   });
   it("bilinmeyen kod için null döner", () => {
     expect(durumHatasi("XX000")).toBeNull();

@@ -5,12 +5,13 @@ import "server-only";
  * Koçun özel notu (week_coach_notes) burada hiçbir koşulda sorgulanmaz.
  */
 import type { OgrenciGorevi } from "@/lib/plan/durum";
+import { FOTOGRAF_KOVASI, IMZA_SURESI, type Fotograf } from "@/lib/teslim/fotograf";
 import { siraliGorevler } from "@/lib/plan/gorev";
 import { createClient } from "@/lib/supabase/server";
 import { gunEkle, haftaGunuGecerli, type HaftaGunu, type Tarih } from "@/lib/tarih/hafta";
 
 const GOREV_ALANLARI =
-  "id, date, exam, subject, topic, type, target_questions, target_minutes, resource, description, photo_required, sort_order, status, review_status, submissions(reason_if_failed)";
+  "id, date, exam, subject, topic, type, target_questions, target_minutes, resource, description, photo_required, sort_order, status, review_status, submissions(solved, correct, wrong, blank, minutes, note, net, reason_if_failed, submission_photos(count))";
 
 /** [ilk, son] aralığındaki (ikisi de dahil) görevler, ekrandaki sırayla. */
 export async function gorevleriAl(ogrenciId: string, ilk: Tarih, son: Tarih): Promise<OgrenciGorevi[]> {
@@ -24,7 +25,22 @@ export async function gorevleriAl(ogrenciId: string, ilk: Tarih, son: Tarih): Pr
   if (error) throw new Error(`Görevler okunamadı: ${error.code} ${error.message}`);
 
   return siraliGorevler(
-    data.map(({ submissions, ...g }) => ({ ...g, neden: submissions?.reason_if_failed ?? null })),
+    data.map(({ submissions: s, ...g }) => ({
+      ...g,
+      neden: s?.reason_if_failed ?? null,
+      teslim: s
+        ? {
+            solved: s.solved,
+            correct: s.correct,
+            wrong: s.wrong,
+            blank: s.blank,
+            minutes: s.minutes,
+            note: s.note,
+            net: s.net,
+            fotografSayisi: s.submission_photos[0]?.count ?? 0,
+          }
+        : null,
+    })),
   );
 }
 
@@ -52,4 +68,34 @@ export async function haftaHedefleri(ogrenciId: string, basi: Tarih): Promise<st
   if (error) throw new Error(`Hedefler okunamadı: ${error.code} ${error.message}`);
 
   return data.map((h) => h.goals?.trim() ?? "").filter(Boolean);
+}
+
+/**
+ * Görevin fotoğrafları, kısa süreli imzalı bağlantılarıyla (private bucket). RLS: öğrencinin kendi görevi.
+ * Bağlantı üretilemeyen fotoğraf url: null ile döner (ekranda "görüntülenemedi").
+ */
+export async function gorevFotograflari(gorevId: string): Promise<Fotograf[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("submission_photos")
+    .select("id, storage_path, width, height, created_at, submissions!inner(task_id)")
+    .eq("submissions.task_id", gorevId)
+    .order("created_at");
+  if (error) throw new Error(`Fotoğraflar okunamadı: ${error.code} ${error.message}`);
+  if (!data.length) return [];
+
+  const { data: imzalar } = await supabase.storage
+    .from(FOTOGRAF_KOVASI)
+    .createSignedUrls(
+      data.map((f) => f.storage_path),
+      IMZA_SURESI,
+    );
+  const url = new Map((imzalar ?? []).map((i) => [i.path, i.error ? null : i.signedUrl]));
+
+  return data.map((f) => ({
+    id: f.id,
+    url: url.get(f.storage_path) ?? null,
+    genislik: f.width,
+    yukseklik: f.height,
+  }));
 }

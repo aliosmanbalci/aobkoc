@@ -50,7 +50,7 @@ select throws_ok($$insert into public.submissions (task_id, solved) values ('$$ 
   '42501', null, 'öğrenci A öğrenci B''nin görevine teslim giremez');
 
 -- Öğrenci teslim güncelleme
-select lives_ok($$update public.submissions set correct = 12, wrong = 4 where id = '$$ || tests.id('teslimA') || $$'$$,
+select lives_ok($$update public.submissions set correct = 12, wrong = 4, blank = 44 where id = '$$ || tests.id('teslimA') || $$'$$,
   'öğrenci kendi teslimini güncelleyebilir');
 update public.submissions set note = 'A yazdı' where id = tests.id('teslimB');
 delete from public.submissions where id = tests.id('teslimA');
@@ -75,7 +75,10 @@ select tests.cikis();
 select is((select correct from public.submissions where id = tests.id('teslimA')), 12, 'koç öğrencinin teslimini değiştiremez');
 select is((select count(*) from public.submissions where id = tests.id('teslimA')), 1::bigint, 'koç teslimi silemez');
 
--- Fotoğraf kayıtları
+-- Fotoğraf kayıtları (satır, depoda var olan bir dosyayı göstermelidir)
+insert into storage.objects (bucket_id, name) values
+  ('submission-photos', tests.id('ogrenciA') || '/' || tests.id('teslimA') || '/foto2.jpg'),
+  ('submission-photos', tests.id('ogrenciA') || '/' || tests.id('teslimA') || '/fazla.jpg');
 select tests.giris('ogrenciA');
 select lives_ok($$insert into public.submission_photos (submission_id, storage_path)
   values ('$$ || tests.id('teslimA') || $$', '$$ || tests.id('ogrenciA') || '/' || tests.id('teslimA') || $$/foto2.jpg')$$,

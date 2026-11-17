@@ -4,6 +4,7 @@
  */
 import { tr } from "@/lib/i18n/tr";
 import type { Enums, Tables } from "@/lib/supabase/database.types";
+import type { OgrenciTeslimi } from "@/lib/teslim/kurallar";
 import { gunFarki, type Tarih } from "@/lib/tarih/hafta";
 
 export type GorevDurumu = Enums<"task_status">;
@@ -32,7 +33,11 @@ export type OgrenciGorevi = Pick<
   | "sort_order"
   | "status"
   | "review_status"
-> & { neden: string | null };
+> & {
+  neden: string | null;
+  /** Sayılar, süre, not ve fotoğraf sayısı; teslim satırı yoksa null. */
+  teslim: OgrenciTeslimi | null;
+};
 
 export const durumGecerli = (d: unknown): d is GorevDurumu =>
   typeof d === "string" && (GOREV_DURUMLARI as string[]).includes(d);
@@ -64,7 +69,10 @@ export function gunDurumu(durumlar: GorevDurumu[], tarih: Tarih, bugunT: Tarih):
   return durumlar.some((d) => d !== "bekliyor") ? "devam" : "bekliyor";
 }
 
-/** set_task_status hata kodunun Türkçe mesajı; beklenmeyen kodlar için null. */
+/**
+ * Öğrencinin çağırdığı veritabanı fonksiyonlarının (set_task_status, open_submission, delete_submission_photo)
+ * ve fotoğraf kaydının hata kodlarının Türkçe mesajı; beklenmeyen kodlar için null.
+ */
 export function durumHatasi(kod: string | undefined): string | null {
   switch (kod) {
     case "42501":
@@ -73,8 +81,17 @@ export function durumHatasi(kod: string | undefined): string | null {
       return tr.ogrenci.hatalar.fotograf;
     case "YK004":
       return tr.ogrenci.hatalar.neden;
+    case "YK005":
+      return tr.ogrenci.hatalar.sonFotograf;
+    case "YK006":
+      return tr.ogrenci.hatalar.tutarsiz;
     case "22001":
       return tr.ogrenci.hatalar.uzun;
+    case "22003":
+    case "22023":
+      return tr.ogrenci.hatalar.sayi;
+    case "23514":
+      return tr.ogrenci.hatalar.fotografSiniri;
     case "P0002":
       return tr.ogrenci.hatalar.gorevBulunamadi;
     default:

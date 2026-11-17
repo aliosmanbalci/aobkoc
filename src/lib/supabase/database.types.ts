@@ -204,8 +204,17 @@ isOneToOne: false
             "copy_previous_week":
 { Args: { "p_append"?: boolean,"p_start": string,"p_student": string }; Returns: number
                            },
+"delete_submission_photo":
+{ Args: { "p_photo": string }; Returns: string
+                           },
+"open_submission":
+{ Args: { "p_task": string }; Returns: string
+                           },
+"orphan_photo_objects":
+{ Args: { "p_older_than"?: string }; Returns: string[]
+                           },
 "set_task_status":
-{ Args: { "p_reason"?: string,"p_status": Database["public"]['Enums']["task_status"],"p_task": string }; Returns: undefined
+{ Args: { "p_details"?: Json,"p_reason"?: string,"p_status": Database["public"]['Enums']["task_status"],"p_task": string }; Returns: undefined
                            },
 "today_tr":
 { Args: Record<PropertyKey, never>; Returns: string

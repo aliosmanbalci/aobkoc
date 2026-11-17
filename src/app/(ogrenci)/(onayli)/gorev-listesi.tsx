@@ -12,8 +12,16 @@ import { NedenDiyalogu } from "./neden-diyalogu";
 
 type Degisiklik = { id: string; status: GorevDurumu; neden: string | null };
 
+/** "Yapılamadı"da sayılar ve süre veritabanında silinir; ekranda da hemen kaybolur. */
 function uygula(liste: OgrenciGorevi[], d: Degisiklik): OgrenciGorevi[] {
-  return liste.map((g) => (g.id === d.id ? { ...g, status: d.status, neden: d.neden } : g));
+  return liste.map((g) => {
+    if (g.id !== d.id) return g;
+    const teslim =
+      d.status === "yapilamadi" && g.teslim
+        ? { ...g.teslim, solved: null, correct: null, wrong: null, blank: null, minutes: null, net: null }
+        : g.teslim;
+    return { ...g, status: d.status, neden: d.neden, teslim };
+  });
 }
 
 /**

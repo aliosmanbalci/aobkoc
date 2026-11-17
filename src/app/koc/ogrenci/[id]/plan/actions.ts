@@ -5,6 +5,7 @@ import { rolGerekli } from "@/lib/auth/oturum";
 import { tr } from "@/lib/i18n/tr";
 import { gorevFormuOku, silinebilir, SINIR, uuidGecerli } from "@/lib/plan/gorev";
 import { createClient } from "@/lib/supabase/server";
+import { teslimVarMi } from "@/lib/teslim/kurallar";
 import { haftaBasi, haftaGunuGecerli, haftaIcinde, tarihGecerli, type Tarih } from "@/lib/tarih/hafta";
 
 /*
@@ -143,15 +144,15 @@ export async function gorevSil(ogrenciId: string, basi: string, gorevId: string)
   if ("hata" in b) return b;
   if (!uuidGecerli(gorevId)) return { hata: tr.plan.hatalar.gorevBulunamadi };
 
-  // Öğrencinin işaretlediği (durum "bekliyor" değil) veya teslim girdiği görev silinmez.
+  // Öğrencinin işaretlediği (durum "bekliyor" değil) veya teslim girdiği görev silinmez (boş teslim satırı sayılmaz).
   const { data: gorev } = await b.supabase
     .from("tasks")
-    .select("status, submissions(id)")
+    .select("status, submissions(solved, correct, wrong, blank, minutes, note, reason_if_failed, submission_photos(count))")
     .eq("id", gorevId)
     .eq("student_id", ogrenciId)
     .maybeSingle();
   if (!gorev) return { hata: tr.plan.hatalar.gorevBulunamadi };
-  if (!silinebilir({ status: gorev.status, teslimVar: gorev.submissions !== null })) {
+  if (!silinebilir({ status: gorev.status, teslimVar: teslimVarMi(gorev.submissions) })) {
     return { hata: tr.plan.hatalar.islemliSilinemez };
   }
 

@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Paketten kopyalanan hazır betik (fotoğraf sıkıştırma worker'ı)
+    "public/kutuphane/**",
   ]),
 ]);
 

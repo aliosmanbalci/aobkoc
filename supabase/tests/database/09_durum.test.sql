@@ -6,12 +6,12 @@ select no_plan();
 -- ===========================================================================
 -- Şema
 -- ===========================================================================
-select has_function('public', 'set_task_status', array['uuid', 'task_status', 'text'], 'set_task_status fonksiyonu var');
+select has_function('public', 'set_task_status', array['uuid', 'task_status', 'text', 'jsonb'], 'set_task_status fonksiyonu var');
 select is(
-  (select prosecdef from pg_proc where oid = 'public.set_task_status(uuid, public.task_status, text)'::regprocedure),
+  (select prosecdef from pg_proc where oid = 'public.set_task_status(uuid, public.task_status, text, jsonb)'::regprocedure),
   false, 'set_task_status security invoker (RLS''ye ve görev trigger''larına tabi)');
 select is(
-  has_function_privilege('anon', 'public.set_task_status(uuid, public.task_status, text)', 'execute'),
+  has_function_privilege('anon', 'public.set_task_status(uuid, public.task_status, text, jsonb)', 'execute'),
   false, 'anon set_task_status çalıştıramaz');
 select has_trigger('public', 'tasks', 'require_photo_on_complete', 'fotoğraf zorunluluğu trigger''ı var');
 select is(
@@ -55,15 +55,20 @@ select lives_ok(format('select public.set_task_status(%L, %L)', tests.id('gorevA
 select is((select count(*) from public.submissions where task_id = tests.id('gorevA_2gun')), 0::bigint,
   'yalnızca neden taşıyan teslim satırı tamamen silindi');
 
--- Dolu teslim (teslimA: sayılar, not ve fotoğraf var): yalnızca neden boşalır
+-- Dolu teslim (teslimA: sayılar, süre, not ve fotoğraf var).
+-- Yapılamadı: sayılar ve süre silinir (6. adım), not ve fotoğraf kalır. Sonra Tamamlandı: yalnızca neden boşalır.
 select lives_ok(format('select public.set_task_status(%L, %L, %L)', tests.id('gorevA_bugun'), 'yapilamadi', 'Kaynak yanımda değildi'),
   'dolu teslimi olan görev de yapılamadı yapılabilir');
-select is((select row(id, correct, reason_if_failed)::text from public.submissions where task_id = tests.id('gorevA_bugun')),
-  row(tests.id('teslimA'), 10, 'Kaynak yanımda değildi')::text, 'mevcut teslim satırına neden eklendi, veriler korundu');
+select is((select row(id, solved, correct, wrong, blank, minutes, note, reason_if_failed)::text
+           from public.submissions where task_id = tests.id('gorevA_bugun')),
+  row(tests.id('teslimA'), null::int, null::int, null::int, null::int, null::int, 'A notu', 'Kaynak yanımda değildi')::text,
+  'yapılamadı: neden eklendi, sayılar ve süre silindi, not kaldı');
+select is((select count(*) from public.submission_photos where submission_id = tests.id('teslimA')), 1::bigint,
+  'yapılamadı: fotoğraf kaldı');
 select lives_ok(format('select public.set_task_status(%L, %L)', tests.id('gorevA_bugun'), 'tamamlandi'),
   'yapılamadı → tamamlandı');
-select is((select row(id, correct, reason_if_failed)::text from public.submissions where task_id = tests.id('gorevA_bugun')),
-  row(tests.id('teslimA'), 10, null::text)::text, 'dolu teslim silinmedi, yalnızca neden boşaldı');
+select is((select row(id, note, reason_if_failed)::text from public.submissions where task_id = tests.id('gorevA_bugun')),
+  row(tests.id('teslimA'), 'A notu', null::text)::text, 'dolu teslim silinmedi, yalnızca neden boşaldı');
 
 -- Kilit ve yetki
 select throws_ok(format('select public.set_task_status(%L, %L)', tests.id('gorevA_eski'), 'tamamlandi'),
