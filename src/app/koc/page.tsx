@@ -12,6 +12,7 @@ import { anMetni } from "@/lib/tarih/bicim";
 import { bugun } from "@/lib/tarih/hafta";
 import { sayiYaz } from "@/lib/teslim/kurallar";
 import { PanelListesi, type PanelKarti } from "./panel-listesi";
+import { SilindiBildirimi } from "./silindi-bildirimi";
 import { SinavTarihiKarti } from "./sinav-tarihi-karti";
 
 export const metadata: Metadata = { title: tr.koc.baslik };
@@ -26,6 +27,9 @@ export default function KocSayfasi() {
           {tr.koc.ogrenciEkle}
         </Link>
       </div>
+      <Suspense>
+        <SilindiBildirimi />
+      </Suspense>
       <AnaEkranKarti />
       <Suspense fallback={<Yukleniyor />}>
         <Panel />

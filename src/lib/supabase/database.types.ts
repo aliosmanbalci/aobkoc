@@ -89,6 +89,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"student_deletions": {
+                  Row: {
+                    "coach_id": string,"created_at": string,"deleted_at": string,"had_consent": boolean,"id": string,"photo_count": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "coach_id"?: string,"created_at"?: string,"deleted_at"?: string,"had_consent": boolean,"id"?: string,"photo_count": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "coach_id"?: string,"created_at"?: string,"deleted_at"?: string,"had_consent"?: boolean,"id"?: string,"photo_count"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "student_deletions_coach_id_fkey"
+      columns: ["coach_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"submission_photos": {
                   Row: {
                     "created_at": string,"height": number | null,"id": string,"storage_path": string,"submission_id": string,"updated_at": string,"width": number | null
@@ -207,7 +227,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "coach_student_stats":
+            "auth_audit_log_count":
+{ Args: { "p_email"?: string,"p_user": string }; Returns: number
+                           },
+"coach_student_stats":
 { Args: Record<PropertyKey, never>; Returns: {
               "archived": boolean,"last_activity_at": string,"pending_reviews": number,"student_id": string,"unread_comments": number
             }[]
@@ -226,6 +249,9 @@ isOneToOne: false
                            },
 "orphan_photo_objects":
 { Args: { "p_older_than"?: string }; Returns: string[]
+                           },
+"purge_auth_audit_log":
+{ Args: { "p_email"?: string,"p_user": string }; Returns: number
                            },
 "review_task":
 { Args: { "p_comment"?: string,"p_copy_date"?: string,"p_result": Database["public"]['Enums']["review_status"],"p_seen"?: string,"p_task": string }; Returns: string

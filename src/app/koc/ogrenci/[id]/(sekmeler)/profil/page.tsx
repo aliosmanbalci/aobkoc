@@ -8,6 +8,7 @@ import { tr } from "@/lib/i18n/tr";
 import { ogrenciProfili, sonHaftaBitisi } from "@/lib/koc/veri";
 import { uuidGecerli } from "@/lib/plan/gorev";
 import { bugun } from "@/lib/tarih/hafta";
+import { OgrenciSil } from "./ogrenci-sil";
 import { ArsivDugmesi, ProfilFormu } from "./profil-formu";
 
 export const metadata: Metadata = { title: tr.ogrenciDetay.sekmeler.profil };
@@ -55,6 +56,16 @@ async function Profil({ params }: Pick<PageProps<"/koc/ogrenci/[id]/profil">, "p
           </h2>
           <p className="text-sm text-muted-foreground">{p.arsiv.aciklama}</p>
           <ArsivDugmesi ogrenciId={o.id} arsivde={o.archived} />
+        </section>
+        <section
+          aria-labelledby="sil-baslik"
+          className="grid gap-3 rounded-xl border border-red-300 p-4 dark:border-red-900"
+        >
+          <h2 id="sil-baslik" className="font-semibold text-red-700 dark:text-red-400">
+            {p.sil.baslik}
+          </h2>
+          <p className="text-sm text-muted-foreground">{p.sil.aciklama}</p>
+          <OgrenciSil ogrenciId={o.id} ad={o.full_name} arsivde={o.archived} />
         </section>
       </div>
     </div>

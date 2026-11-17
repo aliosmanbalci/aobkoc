@@ -2,7 +2,7 @@ import type { AuthError } from "@supabase/supabase-js";
 import { tr } from "@/lib/i18n/tr";
 
 /** Onaylanan aydınlatma metninin sürümü. Metin değişirse bu değer de değişmelidir. */
-export const KVKK_SURUMU = "2026-11-17";
+export const KVKK_SURUMU = "2026-11-17.2";
 
 export const EN_KISA_SIFRE = 8;
 

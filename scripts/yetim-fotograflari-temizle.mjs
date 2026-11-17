@@ -1,6 +1,6 @@
 // Depoda (submission-photos) olup veritabanında kaydı olmayan "yetim" fotoğraf dosyalarını bulur ve siler.
 // Yetim dosya şöyle oluşur: yükleme bitti ama kayıt açılamadan bağlantı koptu, ya da kaydı silinen fotoğrafın
-// dosyası silinemedi, ya da öğrenci silindi (veritabanı satırları cascade ile gider, dosyalar kalır).
+// dosyası silinemedi, ya da "Öğrenciyi sil" hesabı sildikten sonra son süpürmede bazı dosyaları silemedi.
 // Yalnızca 1 günden eski dosyalara bakar (o an yüklenmekte olan fotoğrafa dokunmamak için).
 //
 // Kullanım (proje klasöründe):

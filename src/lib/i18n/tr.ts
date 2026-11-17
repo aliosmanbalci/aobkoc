@@ -181,8 +181,9 @@ export const tr = {
       "Veri sorumlusu: Sizi bu platforma davet eden YKS koçunuz.",
       "İşlenen veriler: Adınız, e-posta adresiniz, telefonunuz, sınıfınız, alanınız ve hedefiniz; haftalık çalışma planınız, görevlerinizin durumu, girdiğiniz soru ve süre bilgileri, yüklediğiniz fotoğraflar ve koçunuzla yazışmalarınız.",
       "Amaç: Koçluk hizmetinin yürütülmesi; haftalık planlamanın yapılması, çalışmalarınızın takip edilmesi ve size geri bildirim verilmesi.",
-      "Aktarım ve saklama: Verileriniz, platformun barındırıldığı bulut altyapısında (yurt dışında bulunabilecek sunucularda) saklanır, başka hiçbir kişi veya kurumla paylaşılmaz. Fotoğraflar yalnızca siz ve koçunuz tarafından görülebilir. Verileriniz sınav dönemi sonuna kadar saklanır.",
-      "Haklarınız: 6698 sayılı KVKK'nın 11. maddesi uyarınca verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini veya silinmesini isteme gibi haklara sahipsiniz. Platformdan ayrıldığınızda verilerinizin silinmesini koçunuzdan isteyebilirsiniz.",
+      "Aktarım ve saklama: Verileriniz, platformun barındırıldığı bulut altyapısında (yurt dışında bulunabilecek sunucularda) saklanır, başka hiçbir kişi veya kurumla paylaşılmaz. Fotoğraflar yalnızca siz ve koçunuz tarafından görülebilir. Verileriniz koçluk hizmeti süresince saklanır; sınav döneminiz sona erdiğinde veya platformdan ayrıldığınızda (hangisi önce olursa) silinir.",
+      "Haklarınız: 6698 sayılı KVKK'nın 11. maddesi uyarınca verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini veya silinmesini isteme gibi haklara sahipsiniz. Silinmesini istediğinizde koçunuza bildirmeniz yeterlidir.",
+      "Silme: Platformdan ayrıldığınızda koçunuz hesabınızı ve tüm verilerinizi (planlarınız, görevleriniz, teslimleriniz, fotoğraflarınız, yazışmalarınız ve onay kayıtlarınız) kalıcı olarak siler; silinen veriler geri getirilemez. Silmenin yapıldığını göstermek için yalnızca kişisel veri içermeyen bir kayıt (silme tarihi) tutulur. Silinen veriler, hizmet sağlayıcının teknik yedeklerinde kısa bir süre daha kalabilir ve bu sürenin sonunda kendiliğinden silinir.",
     ],
     aydinlatma: "Aydınlatma metnini okudum.",
     acikRiza:
@@ -351,6 +352,11 @@ export const tr = {
   koc: {
     baslik: "Öğrencilerim",
     ogrenciEkle: "Öğrenci ekle",
+    silindi: {
+      tamam: "Öğrenci ve tüm verisi kalıcı olarak silindi.",
+      eksik:
+        "Öğrenci silindi, ancak bazı fotoğraf dosyaları veya giriş kayıtları silinemedi. Kalan fotoğraflar yetim dosya temizliğiyle silinir; durumu yazılım desteğine bildirin.",
+    },
     menu: {
       etiket: "Koç menüsü",
       ogrenciler: "Öğrenciler",
@@ -724,6 +730,37 @@ export const tr = {
         soru: "Öğrenci arşivlensin mi?",
         onay: "Evet, arşivle",
         arsivde: "Bu öğrenci arşivde.",
+      },
+      sil: {
+        baslik: "Öğrenciyi sil",
+        aciklama:
+          "Öğrenci ayrıldığında tüm verisini kalıcı olarak silebilirsiniz (KVKK). Silme geri alınamaz.",
+        onceArsivle: "Silmek için önce öğrenciyi arşivleyin.",
+        dugme: "Öğrenciyi sil…",
+        pencereBaslik: "Öğrenci kalıcı olarak silinsin mi?",
+        geriAlinamaz: "Bu işlem geri alınamaz. Silinen veriler hiçbir yoldan geri getirilemez.",
+        silinecekler: "Silinecekler:",
+        liste: [
+          "Haftalık planlar, hedefler ve görüşme notlarınız",
+          "Tüm görevler, durumları ve inceleme sonuçları",
+          "Teslimler, soru sayıları, süreler ve notlar",
+          "Yüklenen bütün fotoğraflar",
+          "Görevlerin altındaki bütün yorumlar (sizinkiler dahil)",
+          "KVKK onay kayıtları",
+          "Öğrencinin giriş hesabı (e-posta ve şifre)",
+        ],
+        kayitNotu:
+          "Yalnızca kişisel veri içermeyen bir silme kaydı kalır: silme tarihi ve sizin hesabınız.",
+        adEtiketi: (ad: string) => `Onaylamak için öğrencinin adını yazın: ${ad}`,
+        onayla: "Kalıcı olarak sil",
+        siliniyor: "Siliniyor…",
+        hatalar: {
+          arsivdeDegil: "Yalnızca arşivdeki öğrenci silinebilir. Önce öğrenciyi arşivleyin.",
+          ad: "Yazdığınız ad öğrencinin adıyla eşleşmiyor.",
+          dosyalar:
+            "Fotoğraflar silinirken bir sorun oldu; öğrenci silinmedi. Biraz sonra tekrar deneyin.",
+          hesap: "Fotoğraflar silindi ama hesap silinemedi. Biraz sonra tekrar deneyin.",
+        },
       },
       hatalar: {
         haftaBasi:

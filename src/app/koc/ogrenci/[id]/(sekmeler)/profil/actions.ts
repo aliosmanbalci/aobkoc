@@ -1,13 +1,17 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { redirect, RedirectType } from "next/navigation";
 import { metin } from "@/lib/auth/dogrulama";
 import { rolGerekli } from "@/lib/auth/oturum";
 import { tr } from "@/lib/i18n/tr";
+import { adEslesiyor } from "@/lib/koc/ad-onayi";
 import { uuidGecerli } from "@/lib/plan/gorev";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { Enums, TablesUpdate } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { tarihGecerli } from "@/lib/tarih/hafta";
+import { klasoruSil } from "@/lib/teslim/depo-temizlik";
 import { telefonNormallestir } from "@/lib/telefon";
 
 export type ProfilDurumu = { hata?: string; kaydedildi?: number };
@@ -90,4 +94,80 @@ export async function arsivDurumu(ogrenciId: string, arsiv: boolean): Promise<{ 
 
   refresh();
   return {};
+}
+
+/**
+ * Öğrenciyi sil (KVKK): arşivdeki öğrencinin tüm verisi kalıcı olarak silinir. Geri alınamaz.
+ *
+ * 1) Yetki: koçun kendi oturumuyla (RLS) öğrenci bu koçun mu, arşivde mi, yazılan ad tutuyor mu?
+ *    Bunlar tutmadan admin istemcisi açılmaz. Koç kendini silemez (rol "student" olmalı).
+ * 2) Depo: submission-photos/{öğrenci}/ klasörünün tamamı. Yarıda kalırsa DURULUR, hesap silinmez;
+ *    koç tekrar dener (silinmiş dosyalar yeniden listelenmez).
+ * 3) Hesap: auth kullanıcısı silinir; veritabanı satırları (hafta, not, görev, teslim, fotoğraf kaydı, yorum,
+ *    onay, profil) cascade ile gider.
+ * 4) Klasör bir kez daha süpürülür (2 ile 3 arasında yüklenen dosya kalmasın). 5) Auth denetim kayıtları
+ *    temizlenir. 6) Kişisel verisiz silme kaydı yazılır. 4–5 hata verirse öğrenci yine silinmiştir; koç uyarılır,
+ *    kalan dosyaları yetim dosya betiği toplar.
+ */
+export async function ogrenciSil(ogrenciId: string, yazilanAd: string): Promise<{ hata?: string }> {
+  const koc = await rolGerekli("coach");
+  const h = tr.ogrenciDetay.profil.sil.hatalar;
+  if (!uuidGecerli(ogrenciId) || typeof yazilanAd !== "string" || ogrenciId === koc.id) {
+    return { hata: tr.koc.hatalar.ogrenciBulunamadi };
+  }
+
+  const supabase = await createClient();
+  const { data: o, error } = await supabase
+    .from("profiles")
+    .select("id, full_name, archived, consents(id)")
+    .eq("id", ogrenciId)
+    .eq("coach_id", koc.id)
+    .eq("role", "student")
+    .maybeSingle();
+  if (error) {
+    console.error("[sil] öğrenci okunamadı", error.code, error.message);
+    return { hata: tr.ortak.beklenmeyenHata };
+  }
+  if (!o) return { hata: tr.koc.hatalar.ogrenciBulunamadi };
+  if (!o.archived) return { hata: h.arsivdeDegil };
+  if (!adEslesiyor(yazilanAd, o.full_name)) return { hata: h.ad };
+
+  // Yetki kontrolü tamam: bundan sonra admin istemcisi.
+  const admin = createAdminClient();
+  const { data: kullanici } = await admin.auth.admin.getUserById(o.id);
+  const eposta = kullanici.user?.email ?? null;
+
+  let dosya: number;
+  try {
+    dosya = await klasoruSil(admin, o.id);
+  } catch (e) {
+    console.error("[sil] dosyalar silinemedi; hesap silinmedi", e);
+    return { hata: h.dosyalar };
+  }
+
+  const { error: hesapHatasi } = await admin.auth.admin.deleteUser(o.id);
+  if (hesapHatasi) {
+    console.error("[sil] hesap silinemedi", hesapHatasi.code, hesapHatasi.message);
+    return { hata: h.hesap };
+  }
+
+  // Öğrenci artık yok; buradan sonraki hatalar silmeyi geri almaz, yalnızca koçu uyarır.
+  let eksik = false;
+  try {
+    dosya += await klasoruSil(admin, o.id);
+  } catch (e) {
+    eksik = true;
+    console.error("[sil] son süpürmede dosya kaldı (yetim dosya betiği toplar)", e);
+  }
+  const { error: denetimHatasi } = await admin.rpc("purge_auth_audit_log", { p_user: o.id, p_email: eposta ?? undefined });
+  if (denetimHatasi) {
+    eksik = true;
+    console.error("[sil] auth denetim kayıtları silinemedi", denetimHatasi.code, denetimHatasi.message);
+  }
+  const { error: kayitHatasi } = await supabase
+    .from("student_deletions")
+    .insert({ had_consent: o.consents.length > 0, photo_count: dosya });
+  if (kayitHatasi) console.error("[sil] silme kaydı yazılamadı", kayitHatasi.code, kayitHatasi.message);
+
+  redirect(eksik ? "/koc?silindi=eksik" : "/koc?silindi=1", RedirectType.replace);
 }
