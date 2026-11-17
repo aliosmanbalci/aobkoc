@@ -6,9 +6,10 @@ import { metin } from "@/lib/auth/dogrulama";
 import { rolGerekli } from "@/lib/auth/oturum";
 import { tr } from "@/lib/i18n/tr";
 import { adEslesiyor } from "@/lib/koc/ad-onayi";
+import { alanDogrula } from "@/lib/koc/alan";
 import { uuidGecerli } from "@/lib/plan/gorev";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { Enums, TablesUpdate } from "@/lib/supabase/database.types";
+import type { TablesUpdate } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { tarihGecerli } from "@/lib/tarih/hafta";
 import { klasoruSil } from "@/lib/teslim/depo-temizlik";
@@ -37,14 +38,15 @@ export async function profilKaydet(ogrenciId: string, _onceki: ProfilDurumu, for
   if (!ad) return { hata: tr.koc.hatalar.adSoyad };
   if (!telefon) return { hata: tr.koc.hatalar.telefon };
   if (!(sinif in tr.secenekler.sinif)) return { hata: tr.koc.hatalar.sinif };
-  if (!(alan in tr.secenekler.alan)) return { hata: tr.koc.hatalar.alan };
+  const alanSonucu = alanDogrula(sinif, alan);
+  if (alanSonucu.hata !== undefined) return { hata: alanSonucu.hata };
   if (sinavTarihi && !tarihGecerli(sinavTarihi)) return { hata: tr.ogrenciDetay.profil.hatalar.tarih };
 
   const degisiklik: TablesUpdate<"profiles"> = {
     full_name: ad,
     phone: telefon,
     grade: sinif,
-    field: alan as Enums<"student_field">,
+    field: alanSonucu.alan,
     target: hedef || null,
     exam_date: sinavTarihi || null,
   };

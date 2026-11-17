@@ -5,6 +5,7 @@ import { Alan, HataMesaji, Secim } from "@/components/form";
 import { useFormEylemi } from "@/components/form-eylemi";
 import { Button } from "@/components/ui/button";
 import { tr } from "@/lib/i18n/tr";
+import { alanZorunluMu } from "@/lib/koc/alan";
 import { ogrenciEkle, type BaglantiDurumu } from "../actions";
 import { BaglantiPaneli } from "../baglanti-paneli";
 
@@ -20,6 +21,10 @@ export function OgrenciEkleFormu() {
 function Form({ yeniden }: { yeniden: () => void }) {
   const [durum, onSubmit, bekliyor] = useFormEylemi<BaglantiDurumu>(ogrenciEkle, {});
   const f = tr.koc.form;
+  // Alanın zorunluluğu sınıfa bağlıdır (9–10'da isteğe bağlı). Hata sonrası form sıfırlanmadığı için
+  // seçim burada tutulur; zorunluluk ve ipucu her zaman ekrandaki sınıfa uyar.
+  const [sinif, setSinif] = useState("");
+  const alanZorunlu = alanZorunluMu(sinif);
 
   if (durum.baglanti) {
     return (
@@ -59,16 +64,18 @@ function Form({ yeniden }: { yeniden: () => void }) {
           etiket={f.sinif}
           secenekler={secenekler(tr.secenekler.sinif)}
           bosSecenek={tr.ortak.secin}
-          defaultValue=""
+          value={sinif}
+          onChange={(e) => setSinif(e.target.value)}
           required
         />
         <Secim
           id="alan"
           etiket={f.alan}
+          ipucu={alanZorunlu ? undefined : f.alanIpucu}
           secenekler={secenekler(tr.secenekler.alan)}
           bosSecenek={tr.ortak.secin}
           defaultValue=""
-          required
+          required={alanZorunlu}
         />
       </div>
       <Alan id="hedef" etiket={f.hedef} ipucu={f.hedefIpucu} autoComplete="off" />

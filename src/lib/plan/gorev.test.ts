@@ -14,6 +14,13 @@ describe("ders adları", () => {
     expect(dersAdi("tarih_1", "AYT")).toBe("Tarih-1");
     expect(dersEtiketi({ exam: "AYT", subject: "edebiyat" })).toBe("AYT · Türk Dili ve Edebiyatı");
   });
+  it("her sınavda en başta Genel Deneme vardır (kod: genel)", () => {
+    for (const s of ["TYT", "AYT", "YDT"] as const) {
+      expect(Object.keys(tr.dersler[s])[0]).toBe("genel");
+      expect(dersEtiketi({ exam: s, subject: "genel" })).toBe(`${s} · Genel Deneme`);
+    }
+    expect(dersDegeriCoz("AYT:genel")).toEqual({ exam: "AYT", subject: "genel" });
+  });
   it("listede olmayan değeri olduğu gibi gösterir", () => {
     expect(dersAdi("Matematik", "TYT")).toBe("Matematik");
     expect(dersAdi("Rehberlik", null)).toBe("Rehberlik");

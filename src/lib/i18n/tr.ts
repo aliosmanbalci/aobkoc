@@ -433,6 +433,7 @@ export const tr = {
       telefonIpucu: "Davet bağlantısını WhatsApp'tan göndermek için. Örn. 0532 123 45 67",
       sinif: "Sınıf",
       alan: "Alan",
+      alanIpucu: "İsteğe bağlı; alan 11. sınıfta seçilir.",
       hedef: "Hedef",
       hedefIpucu: "İsteğe bağlı. Örn. İTÜ Bilgisayar Mühendisliği",
       haftaBasi: "Hafta başlangıç günü",
@@ -777,6 +778,8 @@ export const tr = {
    */
   dersler: {
     TYT: {
+      // "genel": tüm derslerin deneme sınavı. Faz 2 deneme takibi bu kodu kullanır; adı değişmez.
+      genel: "Genel Deneme",
       turkce: "Türkçe",
       matematik: "Matematik",
       geometri: "Geometri",
@@ -789,6 +792,7 @@ export const tr = {
       din: "Din Kültürü",
     },
     AYT: {
+      genel: "Genel Deneme",
       matematik: "Matematik",
       geometri: "Geometri",
       fizik: "Fizik",
@@ -803,6 +807,7 @@ export const tr = {
       din: "Din Kültürü",
     },
     YDT: {
+      genel: "Genel Deneme",
       ingilizce: "İngilizce",
       almanca: "Almanca",
       arapca: "Arapça",

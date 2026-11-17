@@ -4,10 +4,10 @@ import { refresh } from "next/cache";
 import { authHataMesaji, epostaGecerli, metin } from "@/lib/auth/dogrulama";
 import { rolGerekli } from "@/lib/auth/oturum";
 import { tr } from "@/lib/i18n/tr";
+import { alanDogrula } from "@/lib/koc/alan";
 import type { UygulamaKapsami } from "@/lib/koc/sinav-tarihi";
 import { siteAdresi } from "@/lib/site-adresi";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { Database } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { tarihGecerli } from "@/lib/tarih/hafta";
 import { telefonNormallestir } from "@/lib/telefon";
@@ -36,8 +36,6 @@ async function baglantiOlustur(eposta: string, tur: BaglantiBilgisi["tur"]) {
 // Öğrenci ekle
 // ---------------------------------------------------------------------------
 
-type Alan = Database["public"]["Enums"]["student_field"];
-
 export async function ogrenciEkle(_onceki: BaglantiDurumu, formData: FormData): Promise<BaglantiDurumu> {
   const koc = await rolGerekli("coach");
 
@@ -53,7 +51,8 @@ export async function ogrenciEkle(_onceki: BaglantiDurumu, formData: FormData): 
   if (!epostaGecerli(eposta)) return { hata: tr.koc.hatalar.eposta };
   if (!telefon) return { hata: tr.koc.hatalar.telefon };
   if (!(sinif in tr.secenekler.sinif)) return { hata: tr.koc.hatalar.sinif };
-  if (!(alan in tr.secenekler.alan)) return { hata: tr.koc.hatalar.alan };
+  const alanSonucu = alanDogrula(sinif, alan);
+  if (alanSonucu.hata !== undefined) return { hata: alanSonucu.hata };
   if (!Number.isInteger(haftaBasi) || haftaBasi < 1 || haftaBasi > 7) {
     return { hata: tr.koc.hatalar.haftaBasi };
   }
@@ -77,7 +76,7 @@ export async function ogrenciEkle(_onceki: BaglantiDurumu, formData: FormData): 
       full_name: ad,
       phone: telefon,
       grade: sinif,
-      field: alan as Alan,
+      field: alanSonucu.alan,
       target: hedef || null,
       week_start_day: haftaBasi,
     })

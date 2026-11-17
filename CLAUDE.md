@@ -101,6 +101,10 @@ Enum değerleri ASCII koddur (ör. `SOZ`, `soru_cozumu`, `tamamlandi`); Türkçe
 
 ### Ders listesi
 - `tasks.subject` serbest metindir (enum/check yok). Sabit liste `tr.dersler`'dedir (anahtar = veritabanına yazılan kod, ör. `matematik`); listede olmayan değer ekranda olduğu gibi gösterilir (`dersAdi`).
+- Her sınav grubunun (TYT/AYT/YDT) başında `genel` = "Genel Deneme" vardır (ekranda "TYT · Genel Deneme"). Faz 2 deneme takibi bu kodu kullanacak; kodun adı değiştirilmez.
+
+### Öğrenci profili
+- Alan (`profiles.field`) 9. ve 10. sınıfta isteğe bağlıdır (boşsa null; alan 11. sınıfta seçilir), 11, 12 ve mezunda zorunludur. Kural tek yerde: `alanZorunluMu` / `alanDogrula` (`src/lib/koc/alan.ts`); öğrenci ekleme ve profil formları ile Server Action'ları bunu kullanır. Veritabanında kısıt yoktur.
 
 ### Varsayılan kararlar (koç aksini söyleyene kadar)
 - Tek koç, ama şema çoklu koça hazır (`coach_id`).
@@ -156,7 +160,9 @@ Git: özel GitHub deposu (`origin/main`). Her commit'ten sonra `git push` yapıl
 Durum: 1.–8. adımlar ve 8b ara adımı ("Öğrenciyi sil") tamamlandı. Tüm migration'lar buluta gönderildi (son gönderilen 9. adımın `davet_eposta`'sı, yerel ve bulut 11/11 eşit). 6. adımda fotoğraf yükleme bilgisayarda telefon boyutunda denendi (4032×3024, 2,1 MB → 1600×1200, 252 kB); gerçek telefonda kameradan yükleme 9. adımda Vercel'de denenecek.
 8b. ara adım "Öğrenciyi sil" (KVKK) tamamlandı ve migration'ı (`ogrenci_silme`) buluta gönderildi. Bulutta `purge_auth_audit_log` ve `auth_audit_log_count` var olmayan bir kimlikle denendi: yetki hatası yok (`auth.audit_log_entries`'ten silme yetkisi var). Supabase panelinde Authentication → Audit Logs → "Write audit logs to the database" kapatılırsa bu kayıtlar veritabanına hiç yazılmaz (yalnızca paneldeki günlüklerde, sınırlı süre); yerel `config.toml`'da bunun bir ayarı yok (CLI 3.2.0). Kullanıcı 9. adımda kapatmaya karar verdi (aşağıdaki "Bekleyen (9. adım)").
 9. adım kodu (güvenlik başlıkları, günlük cron, davet formunda e-posta, `yayin-denetle.mjs`) yazıldı; Vercel'e yayın ve pilot sürüyor.
-Bekleyen (9. adım): Supabase panelinde Authentication → Audit Logs → **"Write audit logs to the database" kapatılacak** (kullanıcı kararı; auth denetim kayıtları ad/e-posta içerir, veritabanına yazılmasın). Kapatıldıktan sonra `purge_auth_audit_log` silecek kayıt bulamaz, zararı yok. Bulutta "Reset Password" e-posta şablonu (`supabase/templates/sifre-yenileme.html`) ve özel SMTP ayarlanmadı; o zamana kadar bulutta "Şifremi unuttum" e-postası çalışmaz, koç "Yeni bağlantı üret" kullanır. Site URL / Redirect URL'lere Vercel adresi eklenecek. 8. adımdan kalan: iPhone'da service worker ve çevrimdışı görüntüleme https gerektirdiği için Vercel'de denenecek (yerelde yalnızca bilgisayarda denendi); Vercel'de Skew Protection açılırsa `deploymentId` için `VERCEL_DEPLOYMENT_ID` kullanılır (`next.config.ts`).
+Yayın (9. adım): https://aobkoc.vercel.app (Vercel Hobby, proje `aobkoc`, bölge fra1, her `git push` otomatik yayın). Vercel ortam değişkenleri girildi (`SITE_URL` ve `CRON_SECRET` yalnızca Production). Supabase: Site URL ve Redirect URL (`https://aobkoc.vercel.app/**`) girildi; audit log'ların veritabanına yazılması kapalı; kayıt kapalı. Cron Vercel'den elle çalıştırıldı (0 bulundu). Pilot öncesi buluttaki deneme öğrencisi "Öğrenciyi sil" ile silindi (izi 0); koç hesabı gerçek hesap olarak kaldı.
+9a. ara adım (pilot düzeltmeleri, migration yok): alan 9–10. sınıfta isteğe bağlı; ders listesine "Genel Deneme" (`genel`) eklendi.
+Bekleyen: **"Şifremi unuttum" pilotta çalışmıyor.** Supabase, özel SMTP olmadan e-posta şablonunu düzenletmiyor; varsayılan şablonun bağlantısı (`{{ .ConfirmationURL }}`) bizim `/sifre-yenile?t=` akışımızla uyumlu değil, varsayılan e-posta da yalnızca proje ekibine gider. Şifresini unutan öğrenciye koç "Yeni bağlantı üret" ile bağlantı gönderir. Öğrenci sayısı artınca: özel SMTP (ör. Resend) kurulacak (Authentication → Emails → SMTP Settings), ardından "Reset Password" şablonuna konu "YKS Koçluk: şifre yenileme" ve `supabase/templates/sifre-yenileme.html` girilecek, "Şifremi unuttum" uçtan uca denenecek. Vercel'de Skew Protection açılırsa (Pro) `deploymentId` için `VERCEL_DEPLOYMENT_ID` kullanılır (`next.config.ts`).
 
 1. Proje kurulumu: Next.js, Tailwind, shadcn/ui, Supabase bağlantısı, Git. *Bitti: boş uygulama yerelde açılıyor.*
 2. Veritabanı şeması ve RLS (migration). *Bitti: öğrenci başka öğrencinin verisini çekemiyor (test edildi).*
@@ -168,5 +174,29 @@ Bekleyen (9. adım): Supabase panelinde Authentication → Audit Logs → **"Wri
 8. PWA, YKS geri sayımı, karanlık mod. *Bitti: telefonda ana ekrana eklenip tam ekran açılıyor.*
 9. Vercel'e yayın ve 1–2 öğrenciyle pilot. *Bitti: bir hafta gerçek kullanım sorunsuz.*
 
-Faz 2: şablonlar, deneme takibi, istatistikler, bildirimler, haftalık özet, seri, ruh hali kaydı, yanlış defteri, pomodoro.
+## Yol haritası (Faz 2)
+
+Faz 2, pilot bitip 9. adım "bitti" sayılınca başlar. Kurallar Faz 1 ile aynı: her adım ayrı oturumda, önce plan ve onay; adım bitince lint/typecheck/test/build/`supabase test db`; kullanıcı dener, onaylarsa commit ve push. Buluta migration yalnızca kullanıcının açık onayıyla gönderilir (önce `--dry-run`).
+
+Karar (17 Kasım 2026): platform yalnızca YKS için değil; okul desteği alan öğrenciler de olacak.
+
+1. Öğrenci türü: `profiles`'a tür (YKS hazırlık / okul desteği). Var olan öğrenciler YKS sayılır. Okul desteği öğrencisinde YKS geri sayımı ve "Sınav tarihi girilmemiş" rozeti çıkmaz, koç panelindeki "YKS tarihi" kartı onlara yazmaz. Görevde TYT/AYT yerine sınıf düzeyiyle okul dersleri gelir (ör. "10. sınıf · Matematik"). Dikkat: öğrenci sınıf atlayınca eski görevlerin etiketi değişmemeli, yani düzey görevde saklanmalı. Planda kararlaştırılacaklar: YKS öğrencisi okul derslerini de görebilir mi; uygulama adı ("YKS Koçluk") ve KVKK aydınlatma metninin amaç ve saklama süresi kısmı okul öğrencisi için nasıl değişir (metin değişirse `KVKK_SURUMU` da değişir).
+2. Şablonlar: görev ve hafta şablonları (`templates`).
+3. Deneme takibi: `mock_exams`; ders ders D/Y/B ve net. 9a'daki "Genel Deneme" görevinden (`subject = 'genel'`) deneme kaydına geçiş. Öğrenci sayfasında "Denemeler" sekmesi.
+4. Yazılı takvimi (okul desteği öğrencisi için): yazılı tarihleri, "Matematik yazılısına 3 gün" gibi geri sayım, rozet. İsterse not girişi.
+5. İstatistikler: net grafiği, haftalık tamamlama oranı, derse göre soru sayısı. "İstatistik" sekmesi.
+6. Bildirimler (web push, `public/sw.js`): plan yayınlandı, yeni yorum, inceleme sonucu, akşam hatırlatması. iPhone'da yalnızca ana ekrana eklenmiş uygulamada çalışır.
+7. Genel mesajlaşma: görevden bağımsız koç ↔ öğrenci yazışması. Yorumlardaki kurallar (okundu işareti, düzenleme yok, RLS) örnek alınır. Bildirimlerden sonra yapılır.
+8. Haftalık özet ve seri: uygulama içinde. E-postayla gönderilecekse özel SMTP gerekir.
+9. Günlük ruh hali / enerji kaydı (`daily_checkins`).
+10. Yanlış defteri: fotoğraflı; depolama kotası gözetilir.
+11. Pomodoro: sayaç, süreyi teslime yazar.
+12. KVKK yeniden onay düzeneği: aydınlatma metninin yeni sürümünü daha önce onay vermiş öğrencilere de sorabilmek (şu an sorulmuyor).
+13. Çalışma grubu ve deneme sıralaması: koç öğrencilerinden grup kurar; katılım isteğe bağlı, takma adla, 18 yaş altında veli onayıyla. 3. ve 12. adımlardan sonra; Faz 2'nin sonu ya da Faz 3.
+
+Araya girecek işler:
+- Özel SMTP (ör. Resend): öğrenci sayısı artınca. "Şifremi unuttum"u çalıştırır, haftalık özet e-postasına da gerekir.
+- YKS / okul yılı sonu silme hatırlatıcısı: KVKK metni, dönem bitince verinin silineceğini söylüyor; Haziran'dan önce koç paneline uyarı eklenir.
+- Ticari kullanım: Vercel Pro gerekir; Supabase Pro (yedekleme) önerilir. İş kararı.
+
 Faz 3: konu takip haritası, veli erişimi, mobil mağaza uygulaması, kitap ilerlemesi, yapay zekâ özeti.

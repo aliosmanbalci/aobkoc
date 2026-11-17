@@ -6,6 +6,7 @@ import { Alan, HataMesaji, Secim } from "@/components/form";
 import { useFormEylemi } from "@/components/form-eylemi";
 import { Button } from "@/components/ui/button";
 import { tr } from "@/lib/i18n/tr";
+import { alanZorunluMu } from "@/lib/koc/alan";
 import type { OgrenciProfili } from "@/lib/koc/veri";
 import { telefonGoster } from "@/lib/telefon";
 import { arsivDurumu, profilKaydet, type ProfilDurumu } from "./actions";
@@ -22,6 +23,10 @@ const p = tr.ogrenciDetay.profil;
  */
 export function ProfilFormu({ ogrenci, haftaBasiKilitli }: { ogrenci: OgrenciProfili; haftaBasiKilitli: boolean }) {
   const [durum, onSubmit, bekliyor] = useFormEylemi<ProfilDurumu>(profilKaydet.bind(null, ogrenci.id), {});
+  // Alan 9–10'da isteğe bağlıdır: seçili alan boşa çekilebilir. Seçim burada tutulur ki hata sonrası da
+  // zorunluluk ve ipucu ekrandaki sınıfa uysun.
+  const [sinif, setSinif] = useState(ogrenci.grade ?? "");
+  const alanZorunlu = alanZorunluMu(sinif);
 
   return (
     <form onSubmit={onSubmit} className="grid gap-4">
@@ -41,16 +46,18 @@ export function ProfilFormu({ ogrenci, haftaBasiKilitli }: { ogrenci: OgrenciPro
           etiket={f.sinif}
           secenekler={secenekler(tr.secenekler.sinif)}
           bosSecenek={tr.ortak.secin}
-          defaultValue={ogrenci.grade ?? ""}
+          value={sinif}
+          onChange={(e) => setSinif(e.target.value)}
           required
         />
         <Secim
           id="alan"
           etiket={f.alan}
+          ipucu={alanZorunlu ? undefined : f.alanIpucu}
           secenekler={secenekler(tr.secenekler.alan)}
           bosSecenek={tr.ortak.secin}
           defaultValue={ogrenci.field ?? ""}
-          required
+          required={alanZorunlu}
         />
       </div>
       <Alan id="hedef" etiket={f.hedef} ipucu={f.hedefIpucu} defaultValue={ogrenci.target ?? ""} autoComplete="off" />
