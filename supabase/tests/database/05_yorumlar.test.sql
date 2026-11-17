@@ -47,15 +47,15 @@ select is((select author_id from public.comments where task_id = tests.id('gorev
 select tests.giris('koc1');
 select lives_ok($$insert into public.comments (task_id, body) values ('$$ || tests.id('gorevA_taslak') || $$', 'Bu hafta önemli')$$,
   'koç taslak haftadaki göreve de yorum yazabilir');
-select lives_ok($$update public.comments set body = 'Çok iyi' where id = '$$ || tests.id('yorumA') || $$'$$,
-  'koç kendi yorumunu düzenleyebilir');
+-- 7. adım: yorum düzenleme yok (güncelleme politikası yok); güncelleme sessizce 0 satır etkiler.
+update public.comments set body = 'Çok iyi' where id = tests.id('yorumA');
 update public.comments set body = 'koç değiştirdi' where id = tests.id('yorumB');
 delete from public.comments where id = tests.id('yorumB');
 select tests.giris('koc2');
 select throws_ok($$insert into public.comments (task_id, body) values ('$$ || tests.id('gorevA_bugun') || $$', 'yabancı koç')$$,
   '42501', null, 'koç 2, koç 1''in öğrencisinin görevine yorum yazamaz');
 select tests.cikis();
-select is((select body from public.comments where id = tests.id('yorumA')), 'Çok iyi', 'koçun düzenlemesi kaydedildi');
+select is((select body from public.comments where id = tests.id('yorumA')), 'Aferin', 'koç kendi yorumunu da düzenleyemez (düzenleme yok)');
 select is((select body from public.comments where id = tests.id('yorumB')), 'Bitirdim', 'koç öğrencinin yorumunu değiştiremez');
 select is((select count(*) from public.comments where id = tests.id('yorumB')), 1::bigint, 'koç öğrencinin yorumunu silemez');
 

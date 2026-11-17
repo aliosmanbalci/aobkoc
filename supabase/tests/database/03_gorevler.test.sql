@@ -77,6 +77,8 @@ select tests.giris('koc1');
 select lives_ok($$insert into public.tasks (week_id, student_id, date, subject, description)
   values ('$$ || tests.id('haftaA') || $$', '$$ || tests.id('ogrenciA') || $$', '$$ || tests.bugun() || $$', 'Geometri', 'Üçgenler')$$,
   'koç yalnızca ders ve açıklamayla görev ekleyebilir');
+select lives_ok($$update public.tasks set status = 'kismen' where id = '$$ || tests.id('gorevA_eski') || $$'$$,
+  'koç eski görevin durumunu da değiştirebilir');
 select lives_ok($$update public.tasks set subject = 'Geometri', review_status = 'tekrar_et' where id = '$$ || tests.id('gorevA_eski') || $$'$$,
   'koç eski görev dahil her alanı değiştirebilir ve inceleme durumu verebilir');
 select lives_ok($$delete from public.tasks where id = '$$ || tests.id('gorevA_taslak') || $$'$$, 'koç görev silebilir');

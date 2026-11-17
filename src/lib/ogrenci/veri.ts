@@ -5,13 +5,12 @@ import "server-only";
  * Koçun özel notu (week_coach_notes) burada hiçbir koşulda sorgulanmaz.
  */
 import type { OgrenciGorevi } from "@/lib/plan/durum";
-import { FOTOGRAF_KOVASI, IMZA_SURESI, type Fotograf } from "@/lib/teslim/fotograf";
-import { siraliGorevler } from "@/lib/plan/gorev";
+import { dersEtiketi, siraliGorevler } from "@/lib/plan/gorev";
 import { createClient } from "@/lib/supabase/server";
 import { gunEkle, haftaGunuGecerli, type HaftaGunu, type Tarih } from "@/lib/tarih/hafta";
 
 const GOREV_ALANLARI =
-  "id, date, exam, subject, topic, type, target_questions, target_minutes, resource, description, photo_required, sort_order, status, review_status, submissions(solved, correct, wrong, blank, minutes, note, net, reason_if_failed, submission_photos(count))";
+  "id, date, exam, subject, topic, type, target_questions, target_minutes, resource, description, photo_required, sort_order, status, review_status, repeated_from, submissions(solved, correct, wrong, blank, minutes, note, net, reason_if_failed, submission_photos(count)), yorumlar:comments(count), okunmamis:comments(count)";
 
 /** [ilk, son] aralığındaki (ikisi de dahil) görevler, ekrandaki sırayla. */
 export async function gorevleriAl(ogrenciId: string, ilk: Tarih, son: Tarih): Promise<OgrenciGorevi[]> {
@@ -21,12 +20,25 @@ export async function gorevleriAl(ogrenciId: string, ilk: Tarih, son: Tarih): Pr
     .select(GOREV_ALANLARI)
     .eq("student_id", ogrenciId)
     .gte("date", ilk)
-    .lte("date", son);
+    .lte("date", son)
+    .is("okunmamis.read_at", null)
+    .neq("okunmamis.author_id", ogrenciId);
   if (error) throw new Error(`Görevler okunamadı: ${error.code} ${error.message}`);
 
+  // "Tekrar et" kopyalarının ilk görevlerinin tarihleri (ilk görev de öğrencinindir; RLS altında okunur).
+  const ilkIdler = [...new Set(data.map((g) => g.repeated_from).filter((x): x is string => !!x))];
+  const ilkTarihler = new Map<string, Tarih>();
+  if (ilkIdler.length) {
+    const { data: ilkler } = await supabase.from("tasks").select("id, date").in("id", ilkIdler);
+    for (const t of ilkler ?? []) ilkTarihler.set(t.id, t.date);
+  }
+
   return siraliGorevler(
-    data.map(({ submissions: s, ...g }) => ({
+    data.map(({ submissions: s, yorumlar, okunmamis, ...g }) => ({
       ...g,
+      ilkTarih: g.repeated_from ? (ilkTarihler.get(g.repeated_from) ?? null) : null,
+      yorumSayisi: yorumlar[0]?.count ?? 0,
+      okunmamisYorum: okunmamis[0]?.count ?? 0,
       neden: s?.reason_if_failed ?? null,
       teslim: s
         ? {
@@ -71,31 +83,30 @@ export async function haftaHedefleri(ogrenciId: string, basi: Tarih): Promise<st
 }
 
 /**
- * Görevin fotoğrafları, kısa süreli imzalı bağlantılarıyla (private bucket). RLS: öğrencinin kendi görevi.
- * Bağlantı üretilemeyen fotoğraf url: null ile döner (ekranda "görüntülenemedi").
+ * Koçun yazdığı, öğrencinin okumadığı yorumlar, görev başına ("Bugün" ekranındaki bant).
+ * Yalnızca yayınlanmış haftalardaki görevler görünür (RLS); kilitli eski görevler de dahildir.
  */
-export async function gorevFotograflari(gorevId: string): Promise<Fotograf[]> {
+export async function okunmamisYorumlar(
+  ogrenciId: string,
+): Promise<{ gorevId: string; tarih: Tarih; ders: string; sayi: number }[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("submission_photos")
-    .select("id, storage_path, width, height, created_at, submissions!inner(task_id)")
-    .eq("submissions.task_id", gorevId)
-    .order("created_at");
-  if (error) throw new Error(`Fotoğraflar okunamadı: ${error.code} ${error.message}`);
-  if (!data.length) return [];
+    .from("comments")
+    .select("task_id, tasks!inner(date, exam, subject)")
+    .is("read_at", null)
+    .neq("author_id", ogrenciId)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (error) throw new Error(`Yorumlar okunamadı: ${error.code} ${error.message}`);
 
-  const { data: imzalar } = await supabase.storage
-    .from(FOTOGRAF_KOVASI)
-    .createSignedUrls(
-      data.map((f) => f.storage_path),
-      IMZA_SURESI,
-    );
-  const url = new Map((imzalar ?? []).map((i) => [i.path, i.error ? null : i.signedUrl]));
-
-  return data.map((f) => ({
-    id: f.id,
-    url: url.get(f.storage_path) ?? null,
-    genislik: f.width,
-    yukseklik: f.height,
-  }));
+  const gorevler = new Map<string, { gorevId: string; tarih: Tarih; ders: string; sayi: number }>();
+  for (const y of data) {
+    const g = gorevler.get(y.task_id);
+    if (g) g.sayi += 1;
+    else gorevler.set(y.task_id, { gorevId: y.task_id, tarih: y.tasks.date, ders: dersEtiketi(y.tasks), sayi: 1 });
+  }
+  return [...gorevler.values()];
 }
+
+/** Görevin fotoğrafları (koç ve öğrenci ortak; RLS ikisine de yalnızca kendi görevini gösterir). */
+export { gorevFotograflari } from "@/lib/teslim/fotograf-veri";

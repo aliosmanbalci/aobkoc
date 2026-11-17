@@ -1,10 +1,10 @@
 "use client";
 
-import { Camera, ChevronLeft, ChevronRight, ImageOff, LoaderCircle, RotateCw, Trash2, X } from "lucide-react";
+import { Camera, ImageOff, LoaderCircle, RotateCw, Trash2, X } from "lucide-react";
 import { useState, useTransition } from "react";
 import { HataMesaji } from "@/components/form";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { TamEkranFotograf } from "@/components/teslim/fotograf-gosterici";
 import { tr } from "@/lib/i18n/tr";
 import type { Fotograf } from "@/lib/teslim/fotograf";
 import { FOTOGRAF_SINIRI } from "@/lib/teslim/kurallar";
@@ -181,7 +181,7 @@ export function FotografBolumu({
   );
 }
 
-/** Tam ekran gösterim: ileri/geri, sil (onaylı). */
+/** Tam ekran gösterim: ileri/geri (ortak gösterici), sil (onaylı). */
 function FotografGosterici({
   fotograflar,
   sira,
@@ -202,13 +202,6 @@ function FotografGosterici({
   const [siliniyor, baslat] = useTransition();
   const f = fotograflar[sira];
   if (!f) return null;
-  const toplam = fotograflar.length;
-
-  function git(yeni: number) {
-    setOnay(false);
-    setHata(undefined);
-    onSira((yeni + toplam) % toplam);
-  }
 
   function sil() {
     setHata(undefined);
@@ -225,81 +218,38 @@ function FotografGosterici({
   }
 
   return (
-    <Dialog open onOpenChange={(a) => !a && onKapat()}>
-      <DialogContent
-        className="flex h-[100dvh] max-h-none w-full max-w-none flex-col gap-3 rounded-none bg-black p-3 text-white ring-0 sm:h-[90dvh] sm:max-w-3xl sm:rounded-xl"
-        onKeyDown={(e) => {
-          if (e.key === "ArrowLeft") git(sira - 1);
-          if (e.key === "ArrowRight") git(sira + 1);
-        }}
-        showCloseButton={false}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <DialogTitle className="text-sm text-white tabular-nums">
-            {t.sayac(sira + 1, toplam)}
-          </DialogTitle>
-          <Button type="button" variant="ghost" size="icon" className="text-white hover:bg-white/15" onClick={onKapat}>
-            <X />
-            <span className="sr-only">{tr.ortak.kapat}</span>
-          </Button>
-        </div>
-
-        <div className="relative flex min-h-0 flex-1 items-center justify-center">
-          {f.url ? (
-            // eslint-disable-next-line @next/next/no-img-element -- kısa süreli imzalı bağlantı
-            <img src={f.url} alt={t.onizleme(sira + 1)} className="max-h-full max-w-full object-contain" />
+    <TamEkranFotograf
+      fotograflar={fotograflar}
+      sira={sira}
+      onSira={(yeni) => {
+        setOnay(false);
+        setHata(undefined);
+        onSira(yeni);
+      }}
+      onKapat={onKapat}
+    >
+      {!kilitli && (
+        <div className="grid gap-2">
+          <HataMesaji>{hata}</HataMesaji>
+          {onay ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm">{t.silSoru}</span>
+              <Button type="button" variant="destructive" className="h-10" disabled={siliniyor} onClick={sil}>
+                {siliniyor ? <LoaderCircle className="animate-spin" aria-hidden /> : <Trash2 aria-hidden />}
+                {siliniyor ? t.siliniyor : t.silOnay}
+              </Button>
+              <Button type="button" variant="secondary" className="h-10" disabled={siliniyor} onClick={() => setOnay(false)}>
+                {tr.ortak.vazgec}
+              </Button>
+            </div>
           ) : (
-            <p className="text-sm">{t.yuklenemedi}</p>
-          )}
-          {toplam > 1 && (
-            <>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-lg"
-                className="absolute left-0 rounded-full bg-black/50 text-white hover:bg-black/70"
-                onClick={() => git(sira - 1)}
-              >
-                <ChevronLeft />
-                <span className="sr-only">{t.onceki}</span>
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-lg"
-                className="absolute right-0 rounded-full bg-black/50 text-white hover:bg-black/70"
-                onClick={() => git(sira + 1)}
-              >
-                <ChevronRight />
-                <span className="sr-only">{t.sonraki}</span>
-              </Button>
-            </>
+            <Button type="button" variant="secondary" className="h-10 justify-self-start" onClick={() => setOnay(true)}>
+              <Trash2 aria-hidden />
+              {t.sil}
+            </Button>
           )}
         </div>
-
-        {!kilitli && (
-          <div className="grid gap-2">
-            <HataMesaji>{hata}</HataMesaji>
-            {onay ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm">{t.silSoru}</span>
-                <Button type="button" variant="destructive" className="h-10" disabled={siliniyor} onClick={sil}>
-                  {siliniyor ? <LoaderCircle className="animate-spin" aria-hidden /> : <Trash2 aria-hidden />}
-                  {siliniyor ? t.siliniyor : t.silOnay}
-                </Button>
-                <Button type="button" variant="secondary" className="h-10" disabled={siliniyor} onClick={() => setOnay(false)}>
-                  {tr.ortak.vazgec}
-                </Button>
-              </div>
-            ) : (
-              <Button type="button" variant="secondary" className="h-10 justify-self-start" onClick={() => setOnay(true)}>
-                <Trash2 aria-hidden />
-                {t.sil}
-              </Button>
-            )}
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
+      )}
+    </TamEkranFotograf>
   );
 }

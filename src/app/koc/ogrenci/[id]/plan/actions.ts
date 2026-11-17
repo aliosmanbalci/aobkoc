@@ -40,8 +40,18 @@ async function baglamAl(ogrenciId: string, basi: string): Promise<Baglam | { hat
     .maybeSingle();
   if (!ogrenci) return { hata: tr.koc.hatalar.ogrenciBulunamadi };
 
+  // Hafta başlangıcı öğrencinin başlangıç gününe uymalı; ya da (gün sonradan değiştiyse) kayıtlı bir haftanın başlangıcı olmalı.
   const gun = ogrenci.week_start_day;
-  if (!haftaGunuGecerli(gun) || haftaBasi(basi, gun) !== basi) return { hata: tr.plan.hatalar.hafta };
+  if (!haftaGunuGecerli(gun)) return { hata: tr.plan.hatalar.hafta };
+  if (haftaBasi(basi, gun) !== basi) {
+    const { data: kayit } = await supabase
+      .from("weeks")
+      .select("id")
+      .eq("student_id", ogrenciId)
+      .eq("start_date", basi)
+      .maybeSingle();
+    if (!kayit) return { hata: tr.plan.hatalar.hafta };
+  }
 
   return { supabase, ogrenciId, basi };
 }

@@ -21,16 +21,19 @@ export function HaftaNotlari({
   basi,
   hedefler,
   ozelNot,
+  kimlikEki = "",
 }: {
   ogrenciId: string;
   basi: Tarih;
   hedefler: string;
   ozelNot: string;
+  /** Aynı sayfada birden çok hafta varsa (Görüşme notları) alan kimlikleri tekil olsun. */
+  kimlikEki?: string;
 }) {
   return (
     <div className="grid gap-3 md:grid-cols-2">
       <NotKutusu
-        id="hedefler"
+        id={`hedefler${kimlikEki}`}
         eylem={hedefleriKaydet.bind(null, ogrenciId, basi)}
         deger={hedefler}
         baslik={tr.plan.notlar.hedefBaslik}
@@ -42,7 +45,7 @@ export function HaftaNotlari({
         rozetSinifi="bg-sky-100 text-sky-800 dark:bg-sky-900 dark:text-sky-200"
       />
       <NotKutusu
-        id="ozel-not"
+        id={`ozel-not${kimlikEki}`}
         eylem={ozelNotuKaydet.bind(null, ogrenciId, basi)}
         deger={ozelNot}
         baslik={tr.plan.notlar.ozelBaslik}

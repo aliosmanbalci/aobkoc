@@ -71,14 +71,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "archived": boolean,"coach_id": string | null,"created_at": string,"exam_date": string | null,"field": Database["public"]['Enums']["student_field"] | null,"full_name": string,"grade": string | null,"id": string,"phone": string | null,"role": Database["public"]['Enums']["user_role"],"target": string | null,"updated_at": string,"week_start_day": number
+                    "archived": boolean,"coach_id": string | null,"created_at": string,"exam_date": string | null,"field": Database["public"]['Enums']["student_field"] | null,"full_name": string,"grade": string | null,"id": string,"last_seen_at": string | null,"phone": string | null,"role": Database["public"]['Enums']["user_role"],"target": string | null,"updated_at": string,"week_start_day": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived"?: boolean,"coach_id"?: string | null,"created_at"?: string,"exam_date"?: string | null,"field"?: Database["public"]['Enums']["student_field"] | null,"full_name"?: string,"grade"?: string | null,"id": string,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"target"?: string | null,"updated_at"?: string,"week_start_day"?: number
+                    "archived"?: boolean,"coach_id"?: string | null,"created_at"?: string,"exam_date"?: string | null,"field"?: Database["public"]['Enums']["student_field"] | null,"full_name"?: string,"grade"?: string | null,"id": string,"last_seen_at"?: string | null,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"target"?: string | null,"updated_at"?: string,"week_start_day"?: number
                   }
                   Update: {
-                    "archived"?: boolean,"coach_id"?: string | null,"created_at"?: string,"exam_date"?: string | null,"field"?: Database["public"]['Enums']["student_field"] | null,"full_name"?: string,"grade"?: string | null,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"target"?: string | null,"updated_at"?: string,"week_start_day"?: number
+                    "archived"?: boolean,"coach_id"?: string | null,"created_at"?: string,"exam_date"?: string | null,"field"?: Database["public"]['Enums']["student_field"] | null,"full_name"?: string,"grade"?: string | null,"id"?: string,"last_seen_at"?: string | null,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"target"?: string | null,"updated_at"?: string,"week_start_day"?: number
                   }
                   Relationships: [
                     {
@@ -131,17 +131,23 @@ isOneToOne: true
                   ]
                 },"tasks": {
                   Row: {
-                    "created_at": string,"date": string,"description": string,"exam": Database["public"]['Enums']["exam_type"] | null,"id": string,"photo_required": boolean,"resource": string | null,"review_status": Database["public"]['Enums']["review_status"] | null,"sort_order": number,"status": Database["public"]['Enums']["task_status"],"student_id": string,"subject": string,"target_minutes": number | null,"target_questions": number | null,"topic": string | null,"type": Database["public"]['Enums']["task_type"],"updated_at": string,"week_id": string
+                    "created_at": string,"date": string,"description": string,"exam": Database["public"]['Enums']["exam_type"] | null,"id": string,"photo_required": boolean,"repeated_from": string | null,"resource": string | null,"review_status": Database["public"]['Enums']["review_status"] | null,"sort_order": number,"status": Database["public"]['Enums']["task_status"],"student_activity_at": string | null,"student_id": string,"subject": string,"target_minutes": number | null,"target_questions": number | null,"topic": string | null,"type": Database["public"]['Enums']["task_type"],"updated_at": string,"week_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"date": string,"description": string,"exam"?: Database["public"]['Enums']["exam_type"] | null,"id"?: string,"photo_required"?: boolean,"resource"?: string | null,"review_status"?: Database["public"]['Enums']["review_status"] | null,"sort_order"?: number,"status"?: Database["public"]['Enums']["task_status"],"student_id": string,"subject": string,"target_minutes"?: number | null,"target_questions"?: number | null,"topic"?: string | null,"type"?: Database["public"]['Enums']["task_type"],"updated_at"?: string,"week_id": string
+                    "created_at"?: string,"date": string,"description": string,"exam"?: Database["public"]['Enums']["exam_type"] | null,"id"?: string,"photo_required"?: boolean,"repeated_from"?: string | null,"resource"?: string | null,"review_status"?: Database["public"]['Enums']["review_status"] | null,"sort_order"?: number,"status"?: Database["public"]['Enums']["task_status"],"student_activity_at"?: string | null,"student_id": string,"subject": string,"target_minutes"?: number | null,"target_questions"?: number | null,"topic"?: string | null,"type"?: Database["public"]['Enums']["task_type"],"updated_at"?: string,"week_id": string
                   }
                   Update: {
-                    "created_at"?: string,"date"?: string,"description"?: string,"exam"?: Database["public"]['Enums']["exam_type"] | null,"id"?: string,"photo_required"?: boolean,"resource"?: string | null,"review_status"?: Database["public"]['Enums']["review_status"] | null,"sort_order"?: number,"status"?: Database["public"]['Enums']["task_status"],"student_id"?: string,"subject"?: string,"target_minutes"?: number | null,"target_questions"?: number | null,"topic"?: string | null,"type"?: Database["public"]['Enums']["task_type"],"updated_at"?: string,"week_id"?: string
+                    "created_at"?: string,"date"?: string,"description"?: string,"exam"?: Database["public"]['Enums']["exam_type"] | null,"id"?: string,"photo_required"?: boolean,"repeated_from"?: string | null,"resource"?: string | null,"review_status"?: Database["public"]['Enums']["review_status"] | null,"sort_order"?: number,"status"?: Database["public"]['Enums']["task_status"],"student_activity_at"?: string | null,"student_id"?: string,"subject"?: string,"target_minutes"?: number | null,"target_questions"?: number | null,"topic"?: string | null,"type"?: Database["public"]['Enums']["task_type"],"updated_at"?: string,"week_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "tasks_repeated_from_fkey"
+      columns: ["repeated_from"]
+isOneToOne: false
+      referencedRelation: "tasks"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "tasks_student_id_fkey"
       columns: ["student_id"]
 isOneToOne: false
@@ -201,11 +207,19 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "copy_previous_week":
+            "coach_student_stats":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "archived": boolean,"last_activity_at": string,"pending_reviews": number,"student_id": string,"unread_comments": number
+            }[]
+                           },
+"copy_previous_week":
 { Args: { "p_append"?: boolean,"p_start": string,"p_student": string }; Returns: number
                            },
 "delete_submission_photo":
 { Args: { "p_photo": string }; Returns: string
+                           },
+"mark_comments_read":
+{ Args: { "p_task": string }; Returns: number
                            },
 "open_submission":
 { Args: { "p_task": string }; Returns: string
@@ -213,11 +227,17 @@ isOneToOne: false
 "orphan_photo_objects":
 { Args: { "p_older_than"?: string }; Returns: string[]
                            },
+"review_task":
+{ Args: { "p_comment"?: string,"p_copy_date"?: string,"p_result": Database["public"]['Enums']["review_status"],"p_seen"?: string,"p_task": string }; Returns: string
+                           },
 "set_task_status":
 { Args: { "p_details"?: Json,"p_reason"?: string,"p_status": Database["public"]['Enums']["task_status"],"p_task": string }; Returns: undefined
                            },
 "today_tr":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"touch_last_seen":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            }
           }
           Enums: {

@@ -28,7 +28,11 @@ export type Gorev = Pick<
   | "sort_order"
   | "status"
   | "review_status"
-> & { teslimVar: boolean };
+> & {
+  teslimVar: boolean;
+  /** "Tekrar et" kopyasıysa ilk görevin kimliği (planda "Tekrar görevi" etiketi). */
+  repeated_from?: string | null;
+};
 
 /** Görev formundan gelen, doğrulanmış değerler. */
 export type GorevGirdisi = Pick<

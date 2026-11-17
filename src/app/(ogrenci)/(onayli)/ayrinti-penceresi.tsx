@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock } from "lucide-react";
+import { Lock, MessageSquare } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import { HataMesaji } from "@/components/form";
 import { Button } from "@/components/ui/button";
@@ -40,12 +40,15 @@ export function AyrintiPenceresi({
   kilitli,
   yukleme,
   onFotografSec,
+  onYorumlar,
   onKapat,
 }: {
   gorev: OgrenciGorevi;
   kilitli: boolean;
   yukleme: FotografYukleme;
   onFotografSec: () => void;
+  /** Bu pencereyi kapatıp yorum penceresini açar (pencereler iç içe açılmaz). */
+  onYorumlar: () => void;
   onKapat: () => void;
 }) {
   const [durum, setDurum] = useState<GorevDurumu>(gorev.status);
@@ -228,6 +231,21 @@ export function AyrintiPenceresi({
             onSec={onFotografSec}
           />
           <HataMesaji>{fotograflar.hata}</HataMesaji>
+
+          <button
+            type="button"
+            onClick={onYorumlar}
+            disabled={kaydediliyor}
+            className="flex min-h-10 items-center gap-2 justify-self-start rounded-lg text-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <MessageSquare className="size-4 text-muted-foreground" aria-hidden />
+            <span className="font-medium text-primary">{tr.yorum.dugme(gorev.yorumSayisi)}</span>
+            {gorev.okunmamisYorum > 0 && (
+              <span className="rounded-full bg-violet-600 px-2 py-0.5 text-xs font-medium text-white tabular-nums dark:bg-violet-500">
+                {tr.yorum.yeni(gorev.okunmamisYorum)}
+              </span>
+            )}
+          </button>
 
           <HataMesaji>{hata}</HataMesaji>
 

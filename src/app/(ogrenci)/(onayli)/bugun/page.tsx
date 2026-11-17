@@ -3,10 +3,11 @@ import { Suspense } from "react";
 import { Yukleniyor } from "@/components/yukleniyor";
 import { rolGerekli } from "@/lib/auth/oturum";
 import { tr } from "@/lib/i18n/tr";
-import { gorevleriAl } from "@/lib/ogrenci/veri";
+import { gorevleriAl, okunmamisYorumlar } from "@/lib/ogrenci/veri";
 import { gunAdi, gunAy } from "@/lib/tarih/bicim";
 import { bugun, gunEkle, KILIT_GUN } from "@/lib/tarih/hafta";
 import { GunEkrani } from "../gun-ekrani";
+import { YeniYorumBandi } from "../yorum-penceresi";
 
 export const metadata: Metadata = { title: tr.ogrenci.bugun.baslik };
 
@@ -23,7 +24,10 @@ async function Bugun() {
   const ogrenci = await rolGerekli("student");
   // "Bugün" Türkiye saatine göre.
   const bugunT = bugun();
-  const gorevler = await gorevleriAl(ogrenci.id, gunEkle(bugunT, -KILIT_GUN), bugunT);
+  const [gorevler, yorumlar] = await Promise.all([
+    gorevleriAl(ogrenci.id, gunEkle(bugunT, -KILIT_GUN), bugunT),
+    okunmamisYorumlar(ogrenci.id),
+  ]);
 
   return (
     <GunEkrani
@@ -33,6 +37,7 @@ async function Bugun() {
       gorevler={gorevler.filter((g) => g.date === bugunT)}
       geride={gorevler.filter((g) => g.date !== bugunT && g.status === "bekliyor")}
       bosMetin={tr.ogrenci.bugun.gorevYok}
+      ust={<YeniYorumBandi gorevler={yorumlar} />}
     />
   );
 }

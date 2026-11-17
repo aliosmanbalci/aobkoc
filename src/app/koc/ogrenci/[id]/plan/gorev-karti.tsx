@@ -88,8 +88,14 @@ export function GorevKarti({
             </span>
           )}
         </span>
-        {(durum || IncelemeSimgesi || gorev.teslimVar) && (
+        {(durum || IncelemeSimgesi || gorev.teslimVar || gorev.repeated_from) && (
           <span className="flex flex-wrap gap-1">
+            {gorev.repeated_from && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5">
+                <INCELEME_SIMGESI.tekrar_et className="size-3" aria-hidden />
+                {tr.plan.tekrar}
+              </span>
+            )}
             {durum && (
               <span className={cn("inline-flex items-center gap-1 rounded-full px-1.5 py-0.5", durum.rozet)}>
                 <durum.simge className="size-3" aria-hidden />

@@ -1,6 +1,6 @@
 "use client";
 
-import { BookMarked, Camera, ChevronRight, Lock, Target } from "lucide-react";
+import { BookMarked, Camera, ChevronRight, Lock, RotateCcw, Target } from "lucide-react";
 import { useRef, useState } from "react";
 import { HataMesaji } from "@/components/form";
 import { DurumRozeti } from "@/components/plan/durum-rozetleri";
@@ -8,11 +8,13 @@ import { INCELEME_SIMGESI, TUR_SIMGESI } from "@/components/plan/gorev-gorunumu"
 import { tr } from "@/lib/i18n/tr";
 import type { GorevDurumu, OgrenciGorevi } from "@/lib/plan/durum";
 import { dersEtiketi } from "@/lib/plan/gorev";
+import { kisaGunAy } from "@/lib/tarih/bicim";
 import { ozetParcalari } from "@/lib/teslim/kurallar";
 import { AyrintiPenceresi } from "./ayrinti-penceresi";
 import { DurumDugmeleri } from "./durum-dugmeleri";
 import { useFotografYukleme } from "./fotograf-yukleme";
 import { FotografEkleDugmesi, YuklemeListesi } from "./fotograflar";
+import { YorumDugmesi, YorumPenceresi } from "./yorum-penceresi";
 
 /**
  * Öğrencinin görev kartı. Durum tek dokunuşla işaretlenir (Yapılamadı neden penceresini açar);
@@ -37,6 +39,7 @@ export function GorevKarti({
   onNedenDuzenle: () => void;
 }) {
   const [ayrinti, setAyrinti] = useState(0); // 0: kapalı; her açılışta artar (pencere yeniden kurulur)
+  const [yorumAcik, setYorumAcik] = useState(false);
   const yukleme = useFotografYukleme(gorev.id);
   const dosyaGirdisi = useRef<HTMLInputElement>(null);
 
@@ -91,9 +94,21 @@ export function GorevKarti({
             </span>
           )}
           {gorev.review_status && IncelemeSimgesi && (
-            <span className="inline-flex items-center gap-1 font-medium text-foreground">
+            <span
+              className={
+                gorev.review_status === "onaylandi"
+                  ? "inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 font-medium text-green-800 dark:bg-green-950 dark:text-green-300"
+                  : "inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+              }
+            >
               <IncelemeSimgesi className="size-3.5" aria-hidden />
               {tr.secenekler.incelemeDurumu[gorev.review_status]}
+            </span>
+          )}
+          {gorev.ilkTarih && (
+            <span className="inline-flex items-center gap-1">
+              <RotateCcw className="size-3.5" aria-hidden />
+              {tr.inceleme.tekrarGorevi} · {tr.inceleme.ilkGorev(kisaGunAy(gorev.ilkTarih))}
             </span>
           )}
         </p>
@@ -174,6 +189,8 @@ export function GorevKarti({
         </button>
       )}
 
+      <YorumDugmesi sayi={gorev.yorumSayisi} yeni={gorev.okunmamisYorum} onAc={() => setYorumAcik(true)} />
+
       <HataMesaji>{hata}</HataMesaji>
 
       {!kilitli && (
@@ -198,7 +215,18 @@ export function GorevKarti({
           kilitli={kilitli}
           yukleme={yukleme}
           onFotografSec={fotografSec}
+          onYorumlar={() => {
+            setAyrinti(0);
+            setYorumAcik(true);
+          }}
           onKapat={() => setAyrinti(0)}
+        />
+      )}
+      {yorumAcik && (
+        <YorumPenceresi
+          gorevId={gorev.id}
+          aciklama={`${dersEtiketi(gorev)} – ${gorev.description}`}
+          onKapat={() => setYorumAcik(false)}
         />
       )}
     </article>
