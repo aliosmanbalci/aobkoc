@@ -91,7 +91,7 @@ Enum değerleri ASCII koddur (ör. `SOZ`, `soru_cozumu`, `tamamlandi`); Türkçe
 - `src/lib/i18n/tr.ts`: tüm arayüz metinleri.
 - `src/lib/supabase/`: `client.ts` (tarayıcı), `server.ts` (sunucu), `proxy.ts` (oturum yenileme), `env.ts`.
 - `supabase/`: Supabase CLI klasörü. Migration'lar `supabase/migrations/` altına yazılır (`npx supabase ...`).
-- Ortam değişkenleri: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (`.env.example`'a bak). Service role anahtarı asla `NEXT_PUBLIC_` ile başlamaz ve istemciye gitmez.
+- Ortam değişkenleri: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (`.env.example`'a bak). Secret key yalnızca sunucu kodunda (`import "server-only"`) kullanılır, asla `NEXT_PUBLIC_` ile başlamaz ve istemciye gitmez. Kullanıcıdan anahtarı sohbete yapıştırmasını isteme; `.env.local`'a kendisi girer.
 - Komutlar: `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`. Bir adım bitmeden önce lint, typecheck ve build hatasız geçmelidir.
 - Supabase CLI (v3): `db push`, `migration list` gibi komutlar **varsayılan olarak yerel** veritabanını hedefler; bulut için `--remote` gerekir. Proje bağlı (`qwlxrsdtkzpcbsegsbmy`, bağlantı bilgisi `supabase/.temp`'te, Git dışı). Buluta yazan komutlar (ör. `db push --remote`) ajan modunda kullanıcının açık onayı olmadan çalışmaz: önce `--dry-run` ile ne gideceğini göster, onay al, sonra `--yes` ile çalıştır. Komutlar proje klasöründe çalıştırılmalıdır.
 - Yeni migration: `npx supabase migration new <ad>`, yerelde `npx supabase db reset`, ardından tipler: `npx supabase gen types typescript --local > src/lib/supabase/database.types.ts`.
