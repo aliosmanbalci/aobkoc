@@ -2,29 +2,17 @@
 
 import {
   BookMarked,
-  BookOpen,
   Camera,
-  CircleCheck,
-  CircleDashed,
-  CircleX,
-  ClipboardList,
   Copy,
   Ellipsis,
-  FileText,
   MoveRight,
   Paperclip,
   Pencil,
-  PencilLine,
-  PlayCircle,
-  Repeat,
-  RotateCcw,
-  Shapes,
   Target,
-  ThumbsUp,
   Trash2,
-  type LucideIcon,
 } from "lucide-react";
 import { cn } from "cn";
+import { DURUM_GORUNUMU, INCELEME_SIMGESI, TUR_SIMGESI } from "@/components/plan/gorev-gorunumu";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -34,28 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { tr } from "@/lib/i18n/tr";
-import { dersEtiketi, type Gorev, type GorevTuru } from "@/lib/plan/gorev";
-
-export const TUR_SIMGESI: Record<GorevTuru, LucideIcon> = {
-  konu_calisma: BookOpen,
-  soru_cozumu: PencilLine,
-  tekrar: Repeat,
-  video_ders: PlayCircle,
-  deneme: ClipboardList,
-  paragraf_okuma: FileText,
-  diger: Shapes,
-};
-
-const DURUM: Record<Exclude<Gorev["status"], "bekliyor">, { simge: LucideIcon; sinif: string }> = {
-  tamamlandi: { simge: CircleCheck, sinif: "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300" },
-  kismen: { simge: CircleDashed, sinif: "bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300" },
-  yapilamadi: { simge: CircleX, sinif: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300" },
-};
-
-const INCELEME: Record<NonNullable<Gorev["review_status"]>, LucideIcon> = {
-  onaylandi: ThumbsUp,
-  tekrar_et: RotateCcw,
-};
+import { dersEtiketi, type Gorev } from "@/lib/plan/gorev";
 
 export type KartIslemleri = {
   duzenle: () => void;
@@ -78,8 +45,8 @@ export function GorevKarti({
   ]
     .filter(Boolean)
     .join(" · ");
-  const durum = gorev.status !== "bekliyor" ? DURUM[gorev.status] : null;
-  const IncelemeSimgesi = gorev.review_status ? INCELEME[gorev.review_status] : null;
+  const durum = gorev.status !== "bekliyor" ? DURUM_GORUNUMU[gorev.status] : null;
+  const IncelemeSimgesi = gorev.review_status ? INCELEME_SIMGESI[gorev.review_status] : null;
 
   return (
     <div
@@ -124,7 +91,7 @@ export function GorevKarti({
         {(durum || IncelemeSimgesi || gorev.teslimVar) && (
           <span className="flex flex-wrap gap-1">
             {durum && (
-              <span className={cn("inline-flex items-center gap-1 rounded-full px-1.5 py-0.5", durum.sinif)}>
+              <span className={cn("inline-flex items-center gap-1 rounded-full px-1.5 py-0.5", durum.rozet)}>
                 <durum.simge className="size-3" aria-hidden />
                 {tr.secenekler.gorevDurumu[gorev.status]}
               </span>

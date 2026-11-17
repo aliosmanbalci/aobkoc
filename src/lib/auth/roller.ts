@@ -28,6 +28,8 @@ export const ACIK_YOLLAR = ["/giris", "/sifremi-unuttum", "/davet", "/sifre-yeni
 export const ROL_BOLUMLERI: { onek: string; rol: Rol }[] = [
   { onek: "/koc", rol: "coach" },
   { onek: "/bugun", rol: "student" },
+  { onek: "/gun", rol: "student" },
+  { onek: "/hafta", rol: "student" },
   { onek: "/onay", rol: "student" },
 ];
 

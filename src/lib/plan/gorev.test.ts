@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { tr } from "@/lib/i18n/tr";
-import { dersAdi, dersDegeriCoz, dersEtiketi, gorevFormuOku } from "./gorev";
+import { dersAdi, dersDegeriCoz, dersEtiketi, gorevFormuOku, silinebilir } from "./gorev";
 
 function form(alanlar: Record<string, string>) {
   const f = new FormData();
@@ -75,5 +75,20 @@ describe("gorevFormuOku", () => {
 
   it("çok uzun metin reddedilir", () => {
     expect(gorevFormuOku(form({ ...temel, aciklama: "a".repeat(1001) })).hata).toBe(tr.plan.hatalar.uzun);
+  });
+});
+
+describe("silinebilir (koçun görev silme kuralı)", () => {
+  it("yalnızca bekleyen ve teslimi olmayan görev silinir", () => {
+    expect(silinebilir({ status: "bekliyor", teslimVar: false })).toBe(true);
+  });
+  it("öğrencinin işaretlediği görev silinmez", () => {
+    expect(silinebilir({ status: "tamamlandi", teslimVar: false })).toBe(false);
+    expect(silinebilir({ status: "kismen", teslimVar: false })).toBe(false);
+    expect(silinebilir({ status: "yapilamadi", teslimVar: false })).toBe(false);
+  });
+  it("teslimi olan görev silinmez", () => {
+    expect(silinebilir({ status: "bekliyor", teslimVar: true })).toBe(false);
+    expect(silinebilir({ status: "yapilamadi", teslimVar: true })).toBe(false);
   });
 });

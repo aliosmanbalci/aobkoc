@@ -24,7 +24,7 @@ import { HataMesaji } from "@/components/form";
 import { HaftaDurumuRozeti } from "@/components/plan/hafta-durumu-rozeti";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { tr } from "@/lib/i18n/tr";
-import { dersEtiketi, gorevFormuOku, siraliGorevler, type Gorev } from "@/lib/plan/gorev";
+import { dersEtiketi, gorevFormuOku, silinebilir, siraliGorevler, type Gorev } from "@/lib/plan/gorev";
 import type { Enums } from "@/lib/supabase/database.types";
 import { gunAdi, gunAy, gunKisa, haftaAraligi } from "@/lib/tarih/bicim";
 import { gunEkle, haftaGunleri, haftaIcinde, parcalar, type Tarih } from "@/lib/tarih/hafta";
@@ -328,11 +328,11 @@ export function PlanEditoru(p: Props) {
         onKapat={kapat}
         baslik={tr.plan.sil.baslik}
         aciklama={diyalog?.tur === "sil" ? `${dersEtiketi(diyalog.gorev)} – ${diyalog.gorev.description}` : undefined}
-        uyari={diyalog?.tur === "sil" && diyalog.gorev.teslimVar ? tr.plan.hatalar.teslimliSilinemez : tr.plan.sil.aciklama}
+        uyari={diyalog?.tur === "sil" && !silinebilir(diyalog.gorev) ? tr.plan.hatalar.islemliSilinemez : tr.plan.sil.aciklama}
         tehlikeli
         onayMetni={tr.plan.sil.onay}
         onOnayla={
-          diyalog?.tur === "sil" && !diyalog.gorev.teslimVar
+          diyalog?.tur === "sil" && silinebilir(diyalog.gorev)
             ? () => {
                 const id = diyalog.gorev.id;
                 calistir(

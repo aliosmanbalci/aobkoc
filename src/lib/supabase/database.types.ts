@@ -204,6 +204,9 @@ isOneToOne: false
             "copy_previous_week":
 { Args: { "p_append"?: boolean,"p_start": string,"p_student": string }; Returns: number
                            },
+"set_task_status":
+{ Args: { "p_reason"?: string,"p_status": Database["public"]['Enums']["task_status"],"p_task": string }; Returns: undefined
+                           },
 "today_tr":
 { Args: Record<PropertyKey, never>; Returns: string
                            }

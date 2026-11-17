@@ -138,9 +138,80 @@ export const tr = {
     gonder: "Onayla ve devam et",
     gonderiliyor: "Kaydediliyor…",
   },
-  bugun: {
-    baslik: "Bugün",
-    yakinda: "Görevlerin burada görünecek.",
+  ogrenci: {
+    menu: {
+      etiket: "Ana menü",
+      bugun: "Bugün",
+      hafta: "Hafta",
+    },
+    bugun: {
+      baslik: "Bugün",
+      gorevYok: "Bugün için görev yok.",
+      gerideKalanlar: "Geride kalanlar",
+      gerideAciklama: "Bu görevler kilitlenmeden önce işaretleyebilirsin.",
+    },
+    gun: {
+      gorevYok: "Bu gün için görev yok.",
+      oncekiGun: "Önceki gün",
+      sonrakiGun: "Sonraki gün",
+      bugune: "Bugün",
+      haftaya: "Haftaya dön",
+    },
+    /** "Dün", "2 gün önce" (Geride kalanlar bölümünde) */
+    gunOnce: (n: number) => (n === 1 ? "Dün" : `${n} gün önce`),
+    ilerleme: {
+      etiket: "Günün ilerlemesi",
+      metin: (tamamlanan: number, toplam: number) => `Tamamlanan: ${tamamlanan} / ${toplam}`,
+    },
+    hafta: {
+      baslik: "Hafta",
+      hedefler: "Haftanın hedefleri",
+      planYok: "Bu hafta için yayınlanmış plan yok.",
+      oncekiHafta: "Önceki hafta",
+      sonrakiHafta: "Sonraki hafta",
+      buHafta: "Bu haftaya dön",
+      gorevSayisi: (tamamlanan: number, toplam: number) => `${tamamlanan}/${toplam}`,
+    },
+    /** Hafta ekranında günün özeti */
+    gunDurumu: {
+      tamam: "Tamamlandı",
+      devam: "Devam ediyor",
+      kismen: "Kısmen",
+      geride: "Geride",
+      bekliyor: "Bekliyor",
+      bos: "Görev yok",
+    },
+    /** Durum düğmelerinin kısa adları */
+    dugme: {
+      etiket: "Görevin durumu",
+      tamamlandi: "Tamamlandı",
+      kismen: "Kısmen",
+      yapilamadi: "Yapılamadı",
+      geriAlIpucu: "Seçili duruma tekrar dokunursan görev “Bekliyor”a döner.",
+    },
+    kilitli: "Kilitlendi: 2 günden eski görevler değiştirilemez.",
+    fotograf: {
+      gerekli: "Fotoğraf gerekli",
+      yakinda:
+        "Bu görev fotoğraf istiyor. Fotoğraf yükleme yakında açılacak; o zamana kadar “Kısmen” veya “Yapılamadı” seçebilirsin.",
+    },
+    neden: {
+      baslik: "Neden yapılamadı?",
+      aciklama: "Koçun görecek. Kısa yazman yeterli.",
+      etiket: "Neden",
+      yerTutucu: "Örn. Okulda deneme sınavı vardı",
+      hazir: ["Zaman yetmedi", "Konuyu anlamadım", "Hastaydım", "Kaynak yanımda değildi"],
+      kaydet: "Kaydet",
+      goster: "Neden:",
+      duzenle: "Nedeni düzenle",
+    },
+    hatalar: {
+      kilitli: "Bu görev kilitlendi: 2 günden eski görevler değiştirilemez.",
+      fotograf: "Bu görev için önce fotoğraf yüklemelisin. Şimdilik “Kısmen” veya “Yapılamadı” seçebilirsin.",
+      neden: "“Yapılamadı” için kısa bir neden yaz.",
+      uzun: "Neden en fazla 500 karakter olabilir.",
+      gorevBulunamadi: "Bu görev artık yok ya da koçun planı değiştirdi. Sayfa güncellendi.",
+    },
   },
   koc: {
     baslik: "Öğrencilerim",
@@ -315,7 +386,8 @@ export const tr = {
       taslagaAlinamaz:
         "Öğrenci bu haftada işlem yaptığı için (görev işaretledi, teslim girdi veya yorum yazdı) plan taslağa alınamaz.",
       gorevBulunamadi: "Görev bulunamadı. Sayfayı yenileyin.",
-      teslimliSilinemez: "Öğrenci bu göreve teslim girdiği için görev silinemez.",
+      islemliSilinemez:
+        "Öğrenci bu görevi işaretlediği veya teslim girdiği için görev silinemez. Gerekirse görevi düzenleyebilirsiniz.",
       gunSecin: "En az bir gün seçin.",
     },
   },

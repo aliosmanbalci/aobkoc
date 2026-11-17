@@ -82,3 +82,14 @@ export function parcalar(t: Tarih): { yil: number; ay: number; gun: number } {
   const [yil, ay, gun] = t.split("-").map(Number);
   return { yil, ay, gun };
 }
+
+/**
+ * Öğrencinin geçmiş görevleri değiştirebildiği gün sayısı. Veritabanındaki kuralla aynıdır
+ * (guard_task_update / can_student_edit_task: tarih >= bugün − 2).
+ */
+export const KILIT_GUN = 2;
+
+/** Görev tarihi `bugunT`'ye göre kilitli mi (bugün − 2'den eski)? İleriki günler kilitli değildir. */
+export function kilitliMi(t: Tarih, bugunT: Tarih): boolean {
+  return gunFarki(t, bugunT) > KILIT_GUN;
+}

@@ -8,6 +8,7 @@ import {
   haftaGunleri,
   haftaIcinde,
   haftaninGunu,
+  kilitliMi,
   tarihGecerli,
   type HaftaGunu,
 } from "./hafta";
@@ -147,6 +148,31 @@ describe("haftaIcinde", () => {
     expect(haftaIcinde("2026-11-22", "2026-11-16")).toBe(true);
     expect(haftaIcinde("2026-11-23", "2026-11-16")).toBe(false);
     expect(haftaIcinde("2026-11-15", "2026-11-16")).toBe(false);
+  });
+});
+
+describe("kilitliMi (2 gün kilidi)", () => {
+  it("bugün, dün ve 2 gün öncesi açık; 3 gün öncesi kilitli", () => {
+    expect(kilitliMi("2026-11-17", "2026-11-17")).toBe(false);
+    expect(kilitliMi("2026-11-16", "2026-11-17")).toBe(false);
+    expect(kilitliMi("2026-11-15", "2026-11-17")).toBe(false);
+    expect(kilitliMi("2026-11-14", "2026-11-17")).toBe(true);
+    expect(kilitliMi("2025-11-17", "2026-11-17")).toBe(true);
+  });
+  it("ileriki günler kilitli değildir", () => {
+    expect(kilitliMi("2026-11-18", "2026-11-17")).toBe(false);
+    expect(kilitliMi("2026-12-31", "2026-11-17")).toBe(false);
+  });
+  it("ay ve yıl sınırını geçer", () => {
+    expect(kilitliMi("2026-12-30", "2027-01-01")).toBe(false);
+    expect(kilitliMi("2026-12-29", "2027-01-01")).toBe(true);
+    expect(kilitliMi("2026-02-27", "2026-03-02")).toBe(true);
+    expect(kilitliMi("2026-02-28", "2026-03-02")).toBe(false);
+  });
+  it("Türkiye saatiyle gece yarısında kilit bir gün ilerler", () => {
+    // 17 Kasım 23:59 (TR) → 14 Kasım kilitli, 15 Kasım açık; 18 Kasım 00:00 (TR) → 15 Kasım da kilitli
+    expect(kilitliMi("2026-11-15", bugun(new Date("2026-11-17T20:59:00Z")))).toBe(false);
+    expect(kilitliMi("2026-11-15", bugun(new Date("2026-11-17T21:00:00Z")))).toBe(true);
   });
 });
 

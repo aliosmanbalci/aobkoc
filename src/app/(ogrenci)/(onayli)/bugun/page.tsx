@@ -1,14 +1,38 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { Yukleniyor } from "@/components/yukleniyor";
+import { rolGerekli } from "@/lib/auth/oturum";
 import { tr } from "@/lib/i18n/tr";
+import { gorevleriAl } from "@/lib/ogrenci/veri";
+import { gunAdi, gunAy } from "@/lib/tarih/bicim";
+import { bugun, gunEkle, KILIT_GUN } from "@/lib/tarih/hafta";
+import { GunEkrani } from "../gun-ekrani";
 
-export const metadata: Metadata = { title: tr.bugun.baslik };
+export const metadata: Metadata = { title: tr.ogrenci.bugun.baslik };
 
-/** Yer tutucu: görevler 5. adımda gelecek. */
+/** Öğrencinin açılış ekranı: bugünün görevleri ve kilitlenmemiş, hâlâ bekleyen geçmiş görevler. */
 export default function BugunSayfasi() {
   return (
-    <section className="grid gap-2">
-      <h1 className="text-2xl font-semibold tracking-tight">{tr.bugun.baslik}</h1>
-      <p className="text-muted-foreground">{tr.bugun.yakinda}</p>
-    </section>
+    <Suspense fallback={<Yukleniyor />}>
+      <Bugun />
+    </Suspense>
+  );
+}
+
+async function Bugun() {
+  const ogrenci = await rolGerekli("student");
+  // "Bugün" Türkiye saatine göre.
+  const bugunT = bugun();
+  const gorevler = await gorevleriAl(ogrenci.id, gunEkle(bugunT, -KILIT_GUN), bugunT);
+
+  return (
+    <GunEkrani
+      baslik={tr.ogrenci.bugun.baslik}
+      tarihMetni={`${gunAy(bugunT)} ${gunAdi(bugunT)}`}
+      bugun={bugunT}
+      gorevler={gorevler.filter((g) => g.date === bugunT)}
+      geride={gorevler.filter((g) => g.date !== bugunT && g.status === "bekliyor")}
+      bosMetin={tr.ogrenci.bugun.gorevYok}
+    />
   );
 }

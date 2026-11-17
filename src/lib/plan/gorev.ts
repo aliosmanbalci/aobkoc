@@ -142,8 +142,16 @@ export function gorevFormuOku(formData: FormData): Okunan {
 }
 
 /** Günün görevleri ekrandaki sırayla. */
-export function siraliGorevler(gorevler: Gorev[]): Gorev[] {
+export function siraliGorevler<T extends Pick<Gorev, "id" | "date" | "sort_order">>(gorevler: T[]): T[] {
   return [...gorevler].sort((a, b) =>
     a.date === b.date ? a.sort_order - b.sort_order || a.id.localeCompare(b.id) : a.date < b.date ? -1 : 1,
   );
+}
+
+/**
+ * Koç görevi silebilir mi? Öğrenci görevi işaretlediyse (durum "bekliyor" değil) veya teslim girdiyse silinmez.
+ * Veritabanındaki guard_week_unpublish ile aynı mantık; asıl denetim gorevSil Server Action'ındadır.
+ */
+export function silinebilir(g: Pick<Gorev, "status" | "teslimVar">): boolean {
+  return g.status === "bekliyor" && !g.teslimVar;
 }
