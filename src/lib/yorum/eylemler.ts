@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { oturumAl, type Oturum } from "@/lib/auth/oturum";
+import { yorumBildir } from "@/lib/bildirim/olaylar";
 import { tr } from "@/lib/i18n/tr";
 import { uuidGecerli } from "@/lib/plan/gorev";
 import { createClient } from "@/lib/supabase/server";
@@ -61,6 +62,8 @@ export async function yorumYaz(gorevId: string, metin: string): Promise<{ yoruml
     return { hata: tr.ortak.beklenmeyenHata };
   }
 
+  // Karşı tarafa bildirim (yanıttan sonra; koç → öğrenci, öğrenci → koç).
+  yorumBildir(gorevId, oturum);
   refresh();
   return { yorumlar: await gorevYorumlari(gorevId, oturum.id) };
 }

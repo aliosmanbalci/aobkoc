@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { rolGerekli } from "@/lib/auth/oturum";
+import { haftaYayiniBildir } from "@/lib/bildirim/olaylar";
 import { tr } from "@/lib/i18n/tr";
 import { gorevFormuOku, silinebilir, SINIR, uuidGecerli } from "@/lib/plan/gorev";
 import { createClient } from "@/lib/supabase/server";
@@ -291,6 +292,8 @@ export async function haftaDurumu(ogrenciId: string, basi: string, durum: "publi
     return error.code === "23514" ? { hata: tr.plan.hatalar.taslagaAlinamaz } : beklenmeyen("hafta durumu", error);
   }
 
+  // Öğrenciye "Yeni haftalık planın hazır" (yanıttan sonra; aynı hafta için bir kez).
+  if (durum === "published") haftaYayiniBildir(ogrenciId, hafta.id, b.basi);
   refresh();
   return {};
 }

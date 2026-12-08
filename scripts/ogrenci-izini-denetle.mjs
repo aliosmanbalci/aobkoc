@@ -72,6 +72,8 @@ const satirlar = [
   ["Fotoğraf kayıtları (submission_photos)", sonuc(await db.from("submission_photos").select("id", { count: "exact", head: true }).like("storage_path", `${id}/%`))],
   ["Görevlerindeki yorumlar (comments)", sonuc(await say("comments", "id, tasks!inner(student_id)", { "tasks.student_id": id }))],
   ["Kendi yazdığı yorumlar (comments)", sonuc(await say("comments", "id", { author_id: id }))],
+  ["Bildirim abonelikleri (push_subscriptions)", sonuc(await say("push_subscriptions", "id", { user_id: id }))],
+  ["Bildirilen olaylar (notification_events)", sonuc(await say("notification_events", "id", { recipient_id: id }))],
 ];
 
 const { data: denetim, error: denetimHatasi } = await db.rpc("auth_audit_log_count", { p_user: id, p_email: eposta });

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Yukleniyor } from "@/components/yukleniyor";
 import { rolGerekli } from "@/lib/auth/oturum";
 import { tr } from "@/lib/i18n/tr";
+import { BildirimKarti } from "@/components/bildirim/bildirim";
 import { AnaEkranKarti } from "@/components/pwa/ana-ekran";
 import { gorevleriAl, okunmamisYorumlar, sinavTarihi } from "@/lib/ogrenci/veri";
 import { gunAdi, gunAy } from "@/lib/tarih/bicim";
@@ -45,6 +46,8 @@ async function Bugun() {
         <>
           <YeniYorumBandi gorevler={yorumlar} />
           <AnaEkranKarti />
+          {/* Ana ekran kartı çıkıyorsa bu kart gösterilmez (iki kart aynı anda çıkmaz). */}
+          <BildirimKarti />
         </>
       }
     />

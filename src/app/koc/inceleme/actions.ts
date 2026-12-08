@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { rolGerekli } from "@/lib/auth/oturum";
+import { incelemeBildir } from "@/lib/bildirim/olaylar";
 import { tr } from "@/lib/i18n/tr";
 import { incelemeHatasi } from "@/lib/plan/durum";
 import { uuidGecerli } from "@/lib/plan/gorev";
@@ -35,7 +36,7 @@ export async function incele(
   if (metin.length > YORUM_SINIRI) return { hata: tr.inceleme.hatalar.uzun };
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("review_task", {
+  const { data: kopyaId, error } = await supabase.rpc("review_task", {
     p_task: gorevId,
     // Geri almada sonuç boş gönderilir (veritabanı fonksiyonu null'u kabul eder).
     p_result: sonuc as Enums<"review_status">,
@@ -55,6 +56,8 @@ export async function incele(
     return { hata: mesaj };
   }
 
+  // Öğrenciye "tekrar istendi" veya "yorum yazdı" (yanıttan sonra).
+  incelemeBildir(gorevId, sonuc, kopyaId ?? null, Boolean(metin));
   refresh();
   return { tamam: true };
 }

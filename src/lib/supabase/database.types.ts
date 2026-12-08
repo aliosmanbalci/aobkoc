@@ -69,6 +69,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notification_events": {
+                  Row: {
+                    "created_at": string,"event_key": string,"id": string,"recipient_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_key": string,"id"?: string,"recipient_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"event_key"?: string,"id"?: string,"recipient_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_events_recipient_id_fkey"
+      columns: ["recipient_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "archived": boolean,"coach_id": string | null,"created_at": string,"exam_date": string | null,"field": Database["public"]['Enums']["student_field"] | null,"full_name": string,"grade": string | null,"id": string,"last_seen_at": string | null,"phone": string | null,"role": Database["public"]['Enums']["user_role"],"target": string | null,"updated_at": string,"week_start_day": number
@@ -84,6 +104,26 @@ isOneToOne: false
                     {
       foreignKeyName: "profiles_coach_id_fkey"
       columns: ["coach_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"id": string,"p256dh": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"id"?: string,"p256dh": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"id"?: string,"p256dh"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_subscriptions_user_id_fkey"
+      columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -258,6 +298,9 @@ isOneToOne: false
                            },
 "review_task":
 { Args: { "p_comment"?: string,"p_copy_date"?: string,"p_result": Database["public"]['Enums']["review_status"],"p_seen"?: string,"p_task": string }; Returns: string
+                           },
+"save_push_subscription":
+{ Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined
                            },
 "set_task_status":
 { Args: { "p_details"?: Json,"p_reason"?: string,"p_status": Database["public"]['Enums']["task_status"],"p_task": string }; Returns: undefined

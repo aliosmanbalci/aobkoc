@@ -8,6 +8,8 @@
 //   2. Secret key tarayıcıya gidiyor mu: sayfaların yüklediği tüm JS dosyalarında "sb_secret_xxxxxxxxxx" biçiminde
 //      bir anahtar ve (ortamda varsa) anahtarın kendisi aranır (anahtar ekrana yazılmaz). Supabase kütüphanesi
 //      anahtar türünü ayırt etmek için yalnızca "sb_secret_" önekini içerir; bu sızıntı sayılmaz.
+//      Aynı dosyalarda bildirim (VAPID) gizli anahtarı da aranır: değişkenin adı (VAPID_PRIVATE_KEY) ve (ortamda
+//      varsa) değerin kendisi. Değeri de aratmak için --env-file=.env.local ile çalıştırın (--yerel ile birlikte de olur).
 //   3. robots.txt her şeyi kapatıyor mu; zamanlanmış temizlik adresi anahtarsız çağrıyı reddediyor mu (401).
 //   4. (--eposta ile) Davet ve şifre yenileme sayfası: e-posta formda var; <title>, meta etiketleri ve <head>'de yok
 //      (WhatsApp önizlemesi gibi bir istekle de); sayfa saklanmıyor (no-store) ve adres bilgisi göndermiyor
@@ -30,6 +32,7 @@ const eposta = epostaIndeks > 0 ? argv[epostaIndeks + 1] : null;
 
 let url = env.NEXT_PUBLIC_SUPABASE_URL;
 let gizli = env.SUPABASE_SECRET_KEY;
+const vapidGizli = env.VAPID_PRIVATE_KEY?.trim() || null;
 if (argv.includes("--yerel")) {
   const { yerelSupabase } = await import("./yerel-ortam.mjs");
   ({ url, gizli } = yerelSupabase());
@@ -67,18 +70,31 @@ for (const html of sayfalar) {
 }
 const anahtarBicimi = /sb_secret_[A-Za-z0-9_-]{10,}/;
 const sizdiMi = (metin) => anahtarBicimi.test(metin) || Boolean(gizli && metin.includes(gizli));
+const vapidSizdiMi = (metin) => metin.includes("VAPID_PRIVATE_KEY") || Boolean(vapidGizli && metin.includes(vapidGizli));
 let sizinti = 0;
+let vapidSizinti = 0;
 for (const yol of betikler) {
   const { govde } = await getir(yol);
   if (sizdiMi(govde)) {
     sizinti++;
     console.log(`    sızıntı: ${yol}`);
   }
+  if (vapidSizdiMi(govde)) {
+    vapidSizinti++;
+    console.log(`    bildirim anahtarı: ${yol}`);
+  }
 }
-for (const html of sayfalar) if (sizdiMi(html)) sizinti++;
+for (const html of sayfalar) {
+  if (sizdiMi(html)) sizinti++;
+  if (vapidSizdiMi(html)) vapidSizinti++;
+}
 sonuc(betikler.size > 0, `${betikler.size} JS dosyası indirildi`);
 sonuc(sizinti === 0, sizinti ? `${sizinti} dosyada secret key bulundu!` : "hiçbir sayfada ve JS dosyasında secret key yok");
 if (!gizli) console.log("    (secret key ortamda yok; yalnızca anahtar biçimi arandı)");
+sonuc(vapidSizinti === 0, vapidSizinti
+  ? `${vapidSizinti} dosyada bildirim gizli anahtarı (VAPID_PRIVATE_KEY) bulundu!`
+  : "hiçbir sayfada ve JS dosyasında bildirim gizli anahtarı (VAPID_PRIVATE_KEY) yok");
+if (!vapidGizli) console.log("    (VAPID_PRIVATE_KEY ortamda yok; yalnızca değişkenin adı arandı)");
 
 // ---------------------------------------------------------------------------
 console.log("\n3) robots.txt ve zamanlanmış temizlik adresi");

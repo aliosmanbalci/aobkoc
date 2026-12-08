@@ -100,6 +100,48 @@ export const tr = {
       serit: "Ekran güncel olmayabilir. Yenilemek için dokun.",
     },
   },
+  /** Bildirimler (web push): Ayarlar menüsü, Bugün kartı ve kilit ekranına giden kısa metinler. */
+  bildirim: {
+    menu: "Bildirimler",
+    menuDurum: { acik: "Açık", kapali: "Kapalı" },
+    baslik: "Bildirimler",
+    aciklama:
+      "Yeni plan, yorum veya tekrar isteği gibi önemli bir şey olduğunda bu cihaza kısa bir bildirim gelir. Bildirimlerde yorum metni veya görev ayrıntısı yer almaz.",
+    durum: {
+      acik: "Bildirimler bu cihazda açık.",
+      kapali: "Bildirimler bu cihazda kapalı.",
+      desteklenmiyor:
+        "Bu tarayıcı bildirimleri desteklemiyor. Telefonda Chrome'u (Android) ya da ana ekrana eklenmiş uygulamayı (iPhone) kullanabilirsin.",
+      anaEkran:
+        "iPhone'da bildirimler yalnızca ana ekrana eklenmiş uygulamada çalışır. Önce uygulamayı ana ekrana ekle, sonra ana ekrandaki simgeden açıp bildirimleri buradan aç.",
+      reddedildi:
+        "Bu cihazda bildirim izni kapalı. Uygulama izni yeniden soramaz; cihazın ayarlarından açman gerekir:",
+    },
+    reddedildiAdimlar: [
+      "iPhone: Ayarlar → Bildirimler → YKS Koçluk → \"Bildirimlere İzin Ver\"i aç.",
+      "Android (Chrome): ⋮ menüsü → Ayarlar → Site ayarları → Bildirimler → bu siteye izin ver.",
+      "Bilgisayar: adres çubuğunun solundaki simge → Bildirimler → İzin ver.",
+    ],
+    reddedildiSonra: "İzni açtıktan sonra bu pencereyi yeniden açıp \"Bildirimleri aç\"a dokun.",
+    ac: "Bildirimleri aç",
+    kapat: "Bildirimleri kapat",
+    isleniyor: "Bekle…",
+    anaEkranNasil: "Ana ekrana nasıl eklenir?",
+    hata: "Bildirimler açılamadı. Lütfen tekrar dene.",
+    kart: {
+      metin: "Koçun planı yayınladığında ya da yorum yazdığında haberin olsun.",
+      ac: "Bildirimleri aç",
+      gosterme: "Şimdi değil",
+    },
+    /** Kilit ekranına giden metinler: yalnızca kısa sabit cümleler, kişisel ayrıntı yok. */
+    icerik: {
+      haftaYayinlandi: "Yeni haftalık planın hazır",
+      kocYorumu: "Koçun bir görevine yorum yazdı",
+      tekrarIstendi: "Bir görevin tekrar istendi",
+      ogrenciYorumu: (ad: string) => `${ad} bir yorum yazdı`,
+      adsizOgrenci: "Bir öğrencin",
+    },
+  },
   tarih: {
     aylar: [
       "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
@@ -183,6 +225,7 @@ export const tr = {
       "İşlenen veriler: Adınız, e-posta adresiniz, telefonunuz, sınıfınız, alanınız ve hedefiniz; haftalık çalışma planınız, görevlerinizin durumu, girdiğiniz soru ve süre bilgileri, yüklediğiniz fotoğraflar ve koçunuzla yazışmalarınız.",
       "Amaç: Koçluk hizmetinin yürütülmesi; haftalık planlamanın yapılması, çalışmalarınızın takip edilmesi ve size geri bildirim verilmesi.",
       "Aktarım ve saklama: Verileriniz, platformun barındırıldığı bulut altyapısında (yurt dışında bulunabilecek sunucularda) saklanır, başka hiçbir kişi veya kurumla paylaşılmaz. Fotoğraflar yalnızca siz ve koçunuz tarafından görülebilir. Verileriniz koçluk hizmeti süresince saklanır; sınav döneminiz sona erdiğinde veya platformdan ayrıldığınızda (hangisi önce olursa) silinir.",
+      "Bildirimler: Bildirimler isteğe bağlıdır; yalnızca siz açarsanız gönderilir ve Ayarlar menüsünden istediğiniz zaman kapatabilirsiniz. Bildirimler cihazınızın bildirim servisi (Apple, Google veya Mozilla) üzerinden iletilir; bunun için cihazınıza ait bir bildirim adresi saklanır ve çıkış yaptığınızda silinir. Bildirimlerin içeriği kısa tutulur; yorum metni, görev ayrıntısı veya not gibi kişisel ayrıntılar içermez.",
       "Haklarınız: 6698 sayılı KVKK'nın 11. maddesi uyarınca verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini veya silinmesini isteme gibi haklara sahipsiniz. Silinmesini istediğinizde koçunuza bildirmeniz yeterlidir.",
       "Silme: Platformdan ayrıldığınızda koçunuz hesabınızı ve tüm verilerinizi (planlarınız, görevleriniz, teslimleriniz, fotoğraflarınız, yazışmalarınız ve onay kayıtlarınız) kalıcı olarak siler; silinen veriler geri getirilemez. Silmenin yapıldığını göstermek için yalnızca kişisel veri içermeyen bir kayıt (silme tarihi) tutulur. Silinen veriler, hizmet sağlayıcının teknik yedeklerinde kısa bir süre daha kalabilir ve bu sürenin sonunda kendiliğinden silinir.",
     ],

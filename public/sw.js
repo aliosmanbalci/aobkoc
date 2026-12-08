@@ -1,7 +1,7 @@
 /*
  * YKS Koçluk service worker.
  *
- * Adresi (/sw.js) hiç değişmez: Faz 2'deki web push abonelikleri bu kayda bağlı olacak.
+ * Adresi (/sw.js) hiç değişmez: web push abonelikleri bu kayda bağlıdır.
  * Dosya tarayıcıda saklanmaz (next.config.ts → headers); içeriği değişince tarayıcı yeni sürümü
  * kendiliğinden kurar ve hemen devreye alır (skipWaiting + clients.claim). Önbellekteki her şey sürümden
  * bağımsız olduğu için bu güvenlidir: sayfalar her zaman önce internetten gelir.
@@ -14,6 +14,7 @@
  *  - Diğer sayfalar internet yoksa /cevrimdisi sayfasını gösterir. Koç sayfaları hiç saklanmaz.
  *  - Başka adrese (Supabase) giden hiçbir isteğe dokunmaz: veriler, fotoğraflar ve imzalı bağlantılar saklanmaz.
  *  - Kişisel önbellek çıkışta ve giriş sayfası açılınca silinir.
+ *  - Bildirimler: "push" gelince bildirimi gösterir, dokununca ilgili sayfayı açar (aşağıda).
  *
  * Önbellek adları değişirse src/lib/pwa/onbellek.ts de güncellenir.
  */
@@ -72,7 +73,64 @@ self.addEventListener("message", (olay) => {
   }
 });
 
-// Faz 2: web push bildirimleri buraya eklenecek ("push" ve "notificationclick" olayları).
+// ---------------------------------------------------------------------------
+// Bildirimler (web push). İçerik sunucuda üretilir (src/lib/bildirim/icerik.ts): { baslik, govde, adres, etiket }.
+// Kısa sabit cümlelerdir; yorum metni, görev ayrıntısı, not veya sayı içermez.
+// Aynı etiketli yeni bildirim (ör. aynı görevdeki ikinci yorum) eskisinin yerine geçer.
+// ---------------------------------------------------------------------------
+
+self.addEventListener("push", (olay) => {
+  let veri = {};
+  try {
+    veri = olay.data ? olay.data.json() : {};
+  } catch {
+    veri = {};
+  }
+  const baslik = typeof veri.baslik === "string" && veri.baslik ? veri.baslik : "YKS Koçluk";
+  const etiket = typeof veri.etiket === "string" && veri.etiket ? veri.etiket : undefined;
+  olay.waitUntil(
+    self.registration.showNotification(baslik, {
+      body: typeof veri.govde === "string" ? veri.govde : "",
+      icon: "/simgeler/192.png",
+      lang: "tr",
+      tag: etiket,
+      renotify: Boolean(etiket),
+      data: { adres: guvenliAdres(veri.adres) },
+    }),
+  );
+});
+
+/** Bildirime dokununca ilgili sayfa açılır; uygulama zaten açıksa o pencere kullanılır. */
+self.addEventListener("notificationclick", (olay) => {
+  olay.notification.close();
+  const adres = new URL(guvenliAdres(olay.notification.data && olay.notification.data.adres), self.location.origin).href;
+  olay.waitUntil(
+    (async () => {
+      const pencereler = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const pencere = pencereler.find((p) => new URL(p.url).origin === self.location.origin);
+      if (pencere) {
+        try {
+          await pencere.focus();
+        } catch {
+          // Odaklanamazsa yine de sayfayı değiştirmeyi dener.
+        }
+        try {
+          if (await pencere.navigate(adres)) return;
+        } catch {
+          // Pencere bu service worker'a bağlı değilse navigate çalışmaz: yeni pencere açılır.
+        }
+      }
+      await self.clients.openWindow(adres);
+    })(),
+  );
+});
+
+/** Yalnızca bu sitedeki bir yol ("/..."); başka her şey ana sayfaya ("/") döner. */
+function guvenliAdres(adres) {
+  return typeof adres === "string" && adres.startsWith("/") && !adres.startsWith("//") && !adres.includes("\\")
+    ? adres
+    : "/";
+}
 
 // ---------------------------------------------------------------------------
 

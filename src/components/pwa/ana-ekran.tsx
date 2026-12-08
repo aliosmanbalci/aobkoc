@@ -33,6 +33,15 @@ function kartKapaliMi(): boolean {
 }
 
 /**
+ * Ana ekran kartı bu cihazda çıkabilir mi (telefon, ana ekrandan açılmamış, "Bir daha gösterme" denmemiş)?
+ * Bugün ekranındaki bildirim kartı bununla iki kartın aynı anda çıkmasını önler. Yalnızca tarayıcıda.
+ */
+export function anaEkranKartiCikabilir(): boolean {
+  const cihaz = cihazTuru();
+  return (cihaz === "iphone" || cihaz === "android") && !uygulamaOlarakAcik() && !kartKapaliMi();
+}
+
+/**
  * "Ana ekrana ekle" kartı (öğrencinin Bugün ekranı ve koç paneli). Yalnızca telefonda, uygulama henüz ana ekrandan
  * açılmıyorsa ve "Bir daha gösterme" denmemişse görünür. Yönergeye üst bardaki Ayarlar menüsünden her zaman ulaşılır.
  */
